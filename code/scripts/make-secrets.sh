@@ -10,14 +10,8 @@ generate_bundle() {
   mkdir -p "$output_dir"
   log="$(mktemp)"
   for endpoint in $endpoints; do
-    if [ "${REGENERATE_TLS_CERTS:-0}" = "1" ] \
-      || [ ! -s "$output_dir/$endpoint.key" ] \
-      || [ ! -s "$output_dir/$endpoint.crt" ]; then
-      openssl req -x509 -newkey rsa:2048 -nodes \
-        -keyout "$output_dir/$endpoint.key" -out "$output_dir/$endpoint.crt" -days 365 \
-        -subj "/CN=$endpoint" \
-        -addext "subjectAltName=DNS:$endpoint,DNS:localhost,IP:127.0.0.1" \
-        2>"$log" || {
+    if [ "${REGENERATE_TLS_CERTS:-0}" = "1" ] || [ ! -s "$output_dir/$endpoint.key" ] || [ ! -s "$output_dir/$endpoint.crt" ]; then
+      openssl req -x509 -newkey rsa:2048 -nodes -keyout "$output_dir/$endpoint.key" -out "$output_dir/$endpoint.crt" -days 365 -subj "/CN=$endpoint" -addext "subjectAltName=DNS:$endpoint,DNS:localhost,IP:127.0.0.1" 2>"$log" || {
           cat "$log" >&2
           rm -f "$log"
           exit 1

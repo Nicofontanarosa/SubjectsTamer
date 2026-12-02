@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: Collection ownership, team constraints, card catalog, and image delivery.
 servers:
-  - url: http://collector:5005
+  - url: https://collector:5005
 paths:
   /monsters:
     get:

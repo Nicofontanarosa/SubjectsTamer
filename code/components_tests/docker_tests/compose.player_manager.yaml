@@ -7,9 +7,18 @@ services:
       dockerfile: player_manager/Dockerfile
     environment:
       DATA_DIR: /data
-      COLLECTOR_URL: http://dependencies:5005
-      ENCOUNTER_URL: http://dependencies:5005
-      GAME_MANAGER_URL: http://dependencies:5005
+      COLLECTOR_URL: https://dependencies:5005
+      ENCOUNTER_URL: https://dependencies:5005
+      GAME_MANAGER_URL: https://dependencies:5005
+      CA_BUNDLE: /run/secrets/ca
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: player_manager_cert
+        target: cert
+      - source: player_manager_key
+        target: key
     volumes:
       - player-manager-test-data:/data
     ports:
@@ -20,7 +29,7 @@ services:
       dependencies:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5005/health', timeout=2)"]
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', timeout=2, context=ssl.create_default_context(cafile='/run/secrets/ca'))"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -43,8 +52,16 @@ services:
       context: ./player_manager_stub
     ports:
       - "127.0.0.1:5009:5005"
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: dependencies_cert
+        target: cert
+      - source: dependencies_key
+        target: key
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5005/health', timeout=2)"]
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', timeout=2, context=ssl.create_default_context(cafile='/run/secrets/ca'))"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -52,3 +69,15 @@ services:
 
 volumes:
   player-manager-test-data:
+
+secrets:
+  ca:
+    file: ../../secrets-test/ca-bundle.pem
+  player_manager_cert:
+    file: ../../secrets-test/player-manager.crt
+  player_manager_key:
+    file: ../../secrets-test/player-manager.key
+  dependencies_cert:
+    file: ../../secrets-test/dependencies.crt
+  dependencies_key:
+    file: ../../secrets-test/dependencies.key

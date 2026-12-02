@@ -32,7 +32,7 @@ EXPOSE 5005
 # - Starts the Flask application (the "app" instance in app.py) on port 5005 inside the container.
 # - The "--bind 0.0.0.0:5005" option allows the server to accept traffic from outside the Docker container.
 # - The "--workers 2" option starts two parallel worker processes to handle user requests.
-CMD ["gunicorn", "--bind", "0.0.0.0:5005", "--workers", "2", "app:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:5005", "--workers", "2", "--certfile=/run/secrets/cert", "--keyfile=/run/secrets/key", "app:app"]
 
 # If you used CMD ["flask", "--app", "app", "run", "--host=0.0.0.0", "--port=5005"],
 # it would use a development server that is generally single-threaded or handles requests with limited concurrency.

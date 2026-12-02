@@ -1,6 +1,17 @@
 # Docker Compose file for the project, 5 services, 1 published port, 3 volumes, 1 network
 name: grasp
 
+x-healthcheck: &https-healthcheck
+  test:
+    - CMD
+    - python
+    - -c
+    - "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', timeout=3, context=ssl.create_default_context(cafile='/run/secrets/ca'))"
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 15s
+
 services:
   gateway:
   # Instead of using build: ./gateway, specify the build context and Dockerfile separately.
@@ -10,12 +21,21 @@ services:
     ports:
       - "127.0.0.1:5000:5005"
     environment:
-      PLAYER_MANAGER_URL: http://player-manager:5005
-      COLLECTOR_URL: http://collector:5005
-      GAME_MANAGER_URL: http://game-manager:5005
-      ENCOUNTER_URL: http://encounter:5005
+      PLAYER_MANAGER_URL: https://player-manager:5005
+      COLLECTOR_URL: https://collector:5005
+      GAME_MANAGER_URL: https://game-manager:5005
+      ENCOUNTER_URL: https://encounter:5005
       # Gateway configuration variable listing the frontend origins allowed to make browser requests.
-      CORS_ORIGINS: http://localhost:8000,http://127.0.0.1:8000
+      CORS_ORIGINS: https://localhost:8000,https://127.0.0.1:8000
+      CA_BUNDLE: /run/secrets/ca
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: gateway_cert
+        target: cert
+      - source: gateway_key
+        target: key
     depends_on:
     # service_healthy means the dependency must pass its health check.
       player-manager:
@@ -26,18 +46,7 @@ services:
         condition: service_healthy
       encounter:
         condition: service_healthy
-    healthcheck:
-      # test: ["CMD", "python", "-c", ...] is a way to run an inline Python command.
-      # This Docker Compose health check requests http://localhost:5005/health and waits up to 3 seconds.
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://localhost:5005/health',timeout=3)"
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 15s
+    healthcheck: *https-healthcheck
 
   player-manager:
     build:
@@ -45,9 +54,18 @@ services:
       dockerfile: player_manager/Dockerfile
     environment:
       DATA_DIR: /data
-      COLLECTOR_URL: http://collector:5005
-      ENCOUNTER_URL: http://encounter:5005
-      GAME_MANAGER_URL: http://game-manager:5005
+      COLLECTOR_URL: https://collector:5005
+      ENCOUNTER_URL: https://encounter:5005
+      GAME_MANAGER_URL: https://game-manager:5005
+      CA_BUNDLE: /run/secrets/ca
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: player_manager_cert
+        target: cert
+      - source: player_manager_key
+        target: key
     # Mount a volume for player data so it persists when the container is recreated.
     volumes:
       - player-data:/data
@@ -56,16 +74,7 @@ services:
         condition: service_healthy
       encounter:
         condition: service_healthy
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://localhost:5005/health',timeout=3)"
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 15s
+    healthcheck: *https-healthcheck
 
   collector:
     build:
@@ -73,43 +82,42 @@ services:
       dockerfile: collector/Dockerfile
     environment:
       DATA_DIR: /data
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: collector_cert
+        target: cert
+      - source: collector_key
+        target: key
     volumes:
       - collector-data:/data
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://localhost:5005/health',timeout=3)"
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 15s
+    healthcheck: *https-healthcheck
 
   game-manager:
     build:
       context: .
       dockerfile: game_manager/Dockerfile
     environment:
-      COLLECTOR_URL: http://collector:5005
-      ENCOUNTER_URL: http://encounter:5005
+      COLLECTOR_URL: https://collector:5005
+      ENCOUNTER_URL: https://encounter:5005
+      CA_BUNDLE: /run/secrets/ca
       # If there are no moves for 30 minutes, the Game Manager considers the battle expired and clears its temporary in-memory state.
       BATTLE_TTL_MINUTES: 30
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: game_manager_cert
+        target: cert
+      - source: game_manager_key
+        target: key
     depends_on:
       collector:
         condition: service_healthy
       encounter:
         condition: service_healthy
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://localhost:5005/health',timeout=3)"
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 15s
+    healthcheck: *https-healthcheck
 
   encounter:
     build:
@@ -117,18 +125,41 @@ services:
       dockerfile: encounter/Dockerfile
     environment:
       DATA_DIR: /data
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: encounter_cert
+        target: cert
+      - source: encounter_key
+        target: key
     volumes:
       - encounter-data:/data
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://localhost:5005/health',timeout=3)"
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 15s
+    healthcheck: *https-healthcheck
+
+secrets:
+  ca:
+    file: ./secrets/ca-bundle.pem
+  gateway_cert:
+    file: ./secrets/gateway.crt
+  gateway_key:
+    file: ./secrets/gateway.key
+  player_manager_cert:
+    file: ./secrets/player-manager.crt
+  player_manager_key:
+    file: ./secrets/player-manager.key
+  collector_cert:
+    file: ./secrets/collector.crt
+  collector_key:
+    file: ./secrets/collector.key
+  game_manager_cert:
+    file: ./secrets/game-manager.crt
+  game_manager_key:
+    file: ./secrets/game-manager.key
+  encounter_cert:
+    file: ./secrets/encounter.crt
+  encounter_key:
+    file: ./secrets/encounter.key
 
 # Volumes are defined here so their data persists when containers are recreated.
 volumes:

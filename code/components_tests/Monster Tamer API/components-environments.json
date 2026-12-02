@@ -3,14 +3,14 @@
   "variables": [
     {
       "name": "encounterUrl",
-      "value": "http://localhost:5007",
+      "value": "https://localhost:5007",
       "type": "text",
       "enabled": true,
       "secret": false
     },
     {
       "name": "collectorUrl",
-      "value": "http://localhost:5006",
+      "value": "https://localhost:5006",
       "type": "text",
       "enabled": true,
       "secret": false
@@ -59,14 +59,14 @@
     },
     {
       "name": "playerManagerUrl",
-      "value": "http://localhost:5008",
+      "value": "https://localhost:5008",
       "type": "text",
       "enabled": true,
       "secret": false
     },
     {
       "name": "playerStubUrl",
-      "value": "http://localhost:5009",
+      "value": "https://localhost:5009",
       "type": "text",
       "enabled": true,
       "secret": false
@@ -108,7 +108,7 @@
     },
     {
       "name": "gameManagerUrl",
-      "value": "http://localhost:5010",
+      "value": "https://localhost:5010",
       "type": "text",
       "enabled": true,
       "secret": false

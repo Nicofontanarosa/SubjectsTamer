@@ -23,8 +23,9 @@ app = Flask(__name__)
 app.logger.setLevel(logging.INFO)  # Imposta il livello dei log di Flask.
 
 # Indirizzi dei servizi esterni e durata massima di inattivita' di una battaglia.
-COLLECTOR_URL = os.environ.get("COLLECTOR_URL", "http://collector:5005").rstrip("/")
-ENCOUNTER_URL = os.environ.get("ENCOUNTER_URL", "http://encounter:5005").rstrip("/")
+COLLECTOR_URL = os.environ.get("COLLECTOR_URL", "https://collector:5005").rstrip("/")
+ENCOUNTER_URL = os.environ.get("ENCOUNTER_URL", "https://encounter:5005").rstrip("/")
+CA_BUNDLE = os.environ.get("CA_BUNDLE", "/run/secrets/ca")
 BATTLE_TTL_MINUTES = int(os.environ.get("BATTLE_TTL_MINUTES", "30"))
 
 # Carica il catalogo dei mostri e prepara gli archivi in memoria delle battaglie.
@@ -187,6 +188,7 @@ def finalize_battle(battle):
                 f"{COLLECTOR_URL}/internal/players/{battle['playerId']}/collection/monsters",
                 json={"monsterId": battle["boss"]["id"]},
                 timeout=5,
+                verify=CA_BUNDLE,
             )
         except requests.RequestException:
             app.logger.exception("Collector could not record the encounter reward")
@@ -215,6 +217,7 @@ def finalize_battle(battle):
             f"{ENCOUNTER_URL}/internal/encounters",
             json=record,
             timeout=5,
+            verify=CA_BUNDLE,
         )
     except requests.RequestException:
         app.logger.exception("Encounter service could not record the completed battle")
@@ -291,6 +294,7 @@ def start_battle():
             collector_response = requests.get(
                 f"{COLLECTOR_URL}/internal/players/{player_id}/team",
                 timeout=5,
+                verify=CA_BUNDLE,
             )
         except requests.RequestException:
             app.logger.exception("Collector could not provide the active team")

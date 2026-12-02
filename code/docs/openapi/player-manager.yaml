@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: Player profiles, password verification, account cleanup, and tutorial content. Login does not create a server-side session.
 servers:
-  - url: http://player-manager:5005
+  - url: https://player-manager:5005
 paths:
   /players:
     post:

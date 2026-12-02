@@ -5,32 +5,51 @@ A single-player university-subject card game inspired by the University of Pisa,
 
 # 📌 Requirements
 
-- Docker with the Compose plugin
-- Python 3 only if you want to serve the frontend without Docker
+- Docker with the Compose plugin.
 
 # 🤸 Quickstart
 
-Open a terminal in the `code/` directory and start the backend services:
+For the first setup only, open a terminal in the `code/` directory and create the local certificates:
 
 ```sh
+./scripts/make-secrets.sh
+```
+
+`make-secrets.sh` creates self-signed certificates for local development in two separate bundles: `secrets/` for the application and `secrets-test/` for component tests (including their stubs). It reuses existing certificates; set `REGENERATE_TLS_CERTS=1` only when you intentionally want to replace them. Keep both directories out of version control.
+
+For each backend start, run:
+
+```sh
+export SECRETS_GID="$(id -g)"
 docker compose up --build
 ```
 
-Wait until the services report that they are healthy. The API Gateway is then available at [http://localhost:5000](http://localhost:5000). Keep this terminal running.
+`SECRETS_GID` lets the non-root containers read their mounted private keys through a restricted supplementary group; do not start the services as root.
 
-Open a second terminal in the same `code/` directory and start the frontend with Docker:
+Wait until the services report that they are healthy. The last service you have to see is gateway-1. Before opening the frontend, visit [https://localhost:5000/health](https://localhost:5000/health) in your browser and manually accept the self-signed **gateway** certificate for local development. The page should show the gateway health response. Keep the backend terminal running.
+
+Open a second terminal in the same `code/` directory, set the same group ID, and start the standalone frontend container with Docker:
 
 ```sh
+export SECRETS_GID="$(id -g)"
 docker build -f frontend/Dockerfile -t monster-tamer-frontend .
-docker run --rm -p 8000:8080 monster-tamer-frontend
+docker run --rm --group-add "$SECRETS_GID" \
+  -p 127.0.0.1:8000:8443 \
+  -v "$PWD/secrets/frontend.crt:/run/secrets/cert:ro" \
+  -v "$PWD/secrets/frontend.key:/run/secrets/key:ro" \
+  monster-tamer-frontend
 ```
 
-Open [http://localhost:8000](http://localhost:8000), register a tamer, and begin exploring. The frontend connects only to the API Gateway; it never calls an internal service or a database. The frontend container is not part of Compose and is not attached to the backend network.
+Now open [https://localhost:8000](https://localhost:8000). Since the frontend uses its own self-signed certificate, manually accept the **frontend** certificate as well. After accepting both certificates—in this order—register a tamer and begin exploring. The frontend connects only to the API Gateway; it never calls an internal service or a database. The frontend container remains separate from Compose and is not attached to the backend network.
+
+The browser approvals are per certificate: approving the frontend does not approve the gateway, or vice versa. If you intentionally regenerate the certificates with `REGENERATE_TLS_CERTS=1`, repeat the approvals for the new certificates.
+
+To check the API certificate from a terminal, run `curl --cacert secrets/ca-bundle.pem https://localhost:5000/health`. A client without the bundle should reject the self-signed certificate.
 
 To stop the frontend, press `Ctrl+C` in its terminal. To stop the backend services, press `Ctrl+C` in the Compose terminal, then run:
 
 ```sh
-docker compose down
+SECRETS_GID="$(id -g)" docker compose down
 ```
 
 This stops the services but preserves player accounts, collections, and history. To permanently delete that data as well, run `docker compose down --volumes` instead.
@@ -50,6 +69,8 @@ npm install --global @usebruno/cli
 From the `code/` directory, start all four test stacks:
 
 ```sh
+if [ ! -f secrets-test/ca-bundle.pem ]; then ./scripts/make-secrets.sh; fi
+export SECRETS_GID="$(id -g)"
 docker compose -p collector-tests -f components_tests/docker_tests/compose.collector.yaml up --build -d --wait &&
 docker compose -p encounter-tests -f components_tests/docker_tests/compose.encounter.yaml up --build -d --wait &&
 docker compose -p player-manager-tests -f components_tests/docker_tests/compose.player_manager.yaml up --build -d --wait &&
@@ -63,15 +84,17 @@ docker context use default
 docker version
 ```
 
-Then run the full Bruno collection, still from `code/`:
+Then run the full Bruno collection over HTTPS from the collection root:
 
 ```sh
-bru run "components_tests/Monster Tamer API" --env components-environments
+cd "components_tests/Monster Tamer API"
+bru run --env components-environments --cacert ../../secrets-test/ca-bundle.pem
 ```
 
-The same collection can be opened in the Bruno desktop app; select the `components-environments` environment and run the collection. After testing, stop the stacks and remove their isolated test databases (the seed containers will recreate them next time):
+The same collection can be opened in the Bruno desktop app; select the `components-environments` environment, add `secrets-test/ca-bundle.pem` as a trusted CA in Bruno's settings, and run the collection. After testing, stop the stacks and remove their isolated test databases (the seed containers will recreate them next time):
 
 ```sh
+export SECRETS_GID="$(id -g)"
 docker compose -p collector-tests -f components_tests/docker_tests/compose.collector.yaml down -v
 docker compose -p encounter-tests -f components_tests/docker_tests/compose.encounter.yaml down -v
 docker compose -p player-manager-tests -f components_tests/docker_tests/compose.player_manager.yaml down -v
@@ -120,7 +143,7 @@ code/
 
 | Service | Responsibility | Main endpoints |
 |---|---|---|
-| API Gateway | Plain HTTP route dispatch | `GET /health`, all public routes below |
+| API Gateway | HTTPS route dispatch | `GET /health`, all public routes below |
 | Player Manager | Account creation/login, profile, deletion coordination, tutorial | `POST /players`, `POST /auth/login`, `POST /auth/logout`, `GET/PUT/DELETE /players/{playerId}`, `GET /tutorial` |
 | Collector | Collection, image delivery, exact-three team validation | `GET /monsters`, `GET /players/{playerId}/collection`, `GET /monsters/{monsterId}/image`, `PUT /players/{playerId}/team` |
 | Game Manager | Boss selection, initiative, turn processing, outcomes, reward orchestration | `POST /battles`, `POST /battles/{battleId}/actions` |
@@ -130,7 +153,7 @@ Service-to-service endpoints are documented separately under `docs/openapi/`. Th
 
 # API calls on startup and login
 
-When the frontend opens with no player profile saved in the browser, it displays the login page without making an API request. Submitting the login form sends `POST /auth/login` with the email and password to the API Gateway; because the request uses JSON from a different origin, the browser first sends an `OPTIONS /auth/login` CORS preflight. The Gateway forwards the `POST` to Player Manager. A successful response contains the player profile, which the frontend saves in `localStorage`.
+When the frontend opens with no player profile saved in the browser, it displays the login page without making an API request. Submitting the login form sends `POST /auth/login` with the email and password to the API Gateway over HTTPS; because the request uses JSON from a different origin, the browser first sends an `OPTIONS /auth/login` CORS preflight. The Gateway forwards the `POST` to Player Manager over HTTPS. A successful response contains the player profile, which the frontend saves in `localStorage`.
 
 The frontend then loads the data needed by the game with five `GET` requests in parallel through the Gateway:
 

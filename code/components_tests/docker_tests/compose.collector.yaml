@@ -6,9 +6,18 @@ services:
       context: ../..
       dockerfile: collector/Dockerfile
     environment:
-      - FLASK_APP=app.py
-      - CATALOG_PATH=/app/shared/catalog-test.json
-      - DATA_DIR=/data
+      FLASK_APP: app.py
+      CATALOG_PATH: /app/shared/catalog-test.json
+      DATA_DIR: /data
+      CA_BUNDLE: /run/secrets/ca
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: collector_cert
+        target: cert
+      - source: collector_key
+        target: key
     volumes:
       - collector-test-data:/data
       - ../../shared/catalog-test.json:/app/shared/catalog-test.json:ro
@@ -18,7 +27,7 @@ services:
       seed:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5005/health', timeout=2)"]
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', timeout=2, context=ssl.create_default_context(cafile='/run/secrets/ca'))"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -40,3 +49,11 @@ services:
 
 volumes:
   collector-test-data:
+
+secrets:
+  ca:
+    file: ../../secrets-test/ca-bundle.pem
+  collector_cert:
+    file: ../../secrets-test/collector.crt
+  collector_key:
+    file: ../../secrets-test/collector.key

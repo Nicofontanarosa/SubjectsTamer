@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: Encounter owns concluded match history. Game Manager submits results.
 servers:
-  - url: http://encounter:5005
+  - url: https://encounter:5005
 paths:
   /players/{playerId}/encounters:
     get:

@@ -2,9 +2,9 @@ openapi: 3.1.0
 info:
   title: Monster Tamer Public API
   version: 1.0.0
-  description: Unauthenticated local HTTP API. The frontend uses the API Gateway only; login verifies credentials but does not create an authenticated server session.
+  description: Unauthenticated local HTTPS API. The frontend uses the API Gateway only; login verifies credentials but does not create an authenticated server session.
 servers:
-  - url: http://localhost:5000
+  - url: https://localhost:5000
 paths:
   /:
     get:

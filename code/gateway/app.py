@@ -8,15 +8,16 @@ from flask import Flask, Response, jsonify, make_response, request
 
 app = Flask(__name__)
 app.logger.setLevel(logging.INFO)
-PLAYER_MANAGER_URL = os.environ.get("PLAYER_MANAGER_URL", "http://player-manager:5005").rstrip("/")
-COLLECTOR_URL = os.environ.get("COLLECTOR_URL", "http://collector:5005").rstrip("/")
-GAME_MANAGER_URL = os.environ.get("GAME_MANAGER_URL", "http://game-manager:5005").rstrip("/")
-ENCOUNTER_URL = os.environ.get("ENCOUNTER_URL", "http://encounter:5005").rstrip("/")
+PLAYER_MANAGER_URL = os.environ.get("PLAYER_MANAGER_URL", "https://player-manager:5005").rstrip("/")
+COLLECTOR_URL = os.environ.get("COLLECTOR_URL", "https://collector:5005").rstrip("/")
+GAME_MANAGER_URL = os.environ.get("GAME_MANAGER_URL", "https://game-manager:5005").rstrip("/")
+ENCOUNTER_URL = os.environ.get("ENCOUNTER_URL", "https://encounter:5005").rstrip("/")
 REQUEST_TIMEOUT = 8
+CA_BUNDLE = os.environ.get("CA_BUNDLE", "/run/secrets/ca")
 CORS_ORIGINS = {
     origin.strip()
     for origin in os.environ.get(
-        "CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000"
+        "CORS_ORIGINS", "https://localhost:8000,https://127.0.0.1:8000"
     ).split(",")
     if origin.strip()
 }
@@ -92,6 +93,7 @@ def dispatch(public_path):
             data=request.get_data() if request.method not in ("GET", "HEAD") else None,
             headers=headers,
             timeout=REQUEST_TIMEOUT,
+            verify=CA_BUNDLE,
             allow_redirects=False,
         )
     except requests.Timeout:

@@ -76,4 +76,9 @@ def health():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5005, threaded=True)
+    app.run(
+        host="0.0.0.0",
+        port=5005,
+        threaded=True,
+        ssl_context=("/run/secrets/cert", "/run/secrets/key"),
+    )

@@ -21,7 +21,7 @@ USER 10001:10001
 # Documenta la porta interna usata dal processo HTTP.
 EXPOSE 5005
 # Avvia Gunicorn con due processi worker; app:app = file app.py, variabile app.
-CMD ["gunicorn", "--bind", "0.0.0.0:5005", "--workers", "2", "app:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:5005", "--workers", "2", "--certfile=/run/secrets/cert", "--keyfile=/run/secrets/key", "app:app"]
 
 # ============================================================
 # ESEMPI DI UTILIZZO (dalla cartella del docker-compose.yml)

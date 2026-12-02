@@ -7,9 +7,18 @@ services:
       dockerfile: game_manager/Dockerfile
     environment:
       CATALOG_PATH: /app/shared/catalog-test.json
-      COLLECTOR_URL: http://collector-stub:5005
-      ENCOUNTER_URL: http://encounter-stub:5005
+      COLLECTOR_URL: https://collector-stub:5005
+      ENCOUNTER_URL: https://encounter-stub:5005
+      CA_BUNDLE: /run/secrets/ca
       BATTLE_TTL_MINUTES: "30"
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: game_manager_cert
+        target: cert
+      - source: game_manager_key
+        target: key
     ports:
       - "127.0.0.1:5010:5005"
     depends_on:
@@ -18,7 +27,7 @@ services:
       encounter-stub:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5005/health', timeout=2)"]
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', timeout=2, context=ssl.create_default_context(cafile='/run/secrets/ca'))"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -31,8 +40,16 @@ services:
       CATALOG_PATH: /app/catalog-test.json
     volumes:
       - ../../shared/catalog-test.json:/app/catalog-test.json:ro
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: collector_stub_cert
+        target: cert
+      - source: collector_stub_key
+        target: key
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5005/health', timeout=2)"]
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', timeout=2, context=ssl.create_default_context(cafile='/run/secrets/ca'))"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -41,9 +58,33 @@ services:
   encounter-stub:
     build:
       context: ./game_manager_components/encounter_stub
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: encounter_stub_cert
+        target: cert
+      - source: encounter_stub_key
+        target: key
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5005/health', timeout=2)"]
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', timeout=2, context=ssl.create_default_context(cafile='/run/secrets/ca'))"]
       interval: 5s
       timeout: 3s
       retries: 10
       start_period: 5s
+
+secrets:
+  ca:
+    file: ../../secrets-test/ca-bundle.pem
+  game_manager_cert:
+    file: ../../secrets-test/game-manager.crt
+  game_manager_key:
+    file: ../../secrets-test/game-manager.key
+  collector_stub_cert:
+    file: ../../secrets-test/collector-stub.crt
+  collector_stub_key:
+    file: ../../secrets-test/collector-stub.key
+  encounter_stub_cert:
+    file: ../../secrets-test/encounter-stub.crt
+  encounter_stub_key:
+    file: ../../secrets-test/encounter-stub.key

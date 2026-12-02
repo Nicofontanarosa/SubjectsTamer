@@ -1,4 +1,4 @@
-const API_BASE = (window.MONSTER_TAMER_API || "http://localhost:5000").replace(/\/+$/, "");
+const API_BASE = (window.MONSTER_TAMER_API || "https://localhost:5000").replace(/\/+$/, "");
 localStorage.removeItem("monsterTamerToken");
 const app = document.getElementById("app");
 const toastElement = document.getElementById("toast");

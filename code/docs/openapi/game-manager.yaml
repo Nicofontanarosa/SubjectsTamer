@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: Battle lifecycle and resolution. Public requests are routed through the API Gateway; internal requests use the service network.
 servers:
-  - url: http://localhost:5000
+  - url: https://localhost:5000
 paths:
   /battles:
     post:
@@ -56,7 +56,7 @@ paths:
   /internal/players/{playerId}/battles:
     delete:
       servers:
-        - url: http://game-manager:5005
+        - url: https://game-manager:5005
       parameters:
         - name: playerId
           in: path

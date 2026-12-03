@@ -1,0 +1,31 @@
+info:
+  name: 06_GM 11 - POST actions - missing battle
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/no-such-battle/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "abandon",
+        "playerId": "{{activePlayerId}}"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+    - expression: res.body.error
+      operator: eq
+      value: battle_not_found
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

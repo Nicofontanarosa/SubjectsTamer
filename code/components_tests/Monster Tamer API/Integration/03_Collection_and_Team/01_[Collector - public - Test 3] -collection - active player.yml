@@ -1,0 +1,36 @@
+info:
+  name: "01_[Collector - public - Test 3] /collection - active player"
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{collectorUrl}}/players/{{activePlayerId}}/collection"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status !== 200 || !res.body || !Array.isArray(res.body.monsters) || res.body.monsters.length !== 3) {
+          throw new Error("Expected the new player to have exactly three starter cards");
+        }
+        bru.setVar("starterMonsterId1", res.body.monsters[0].id);
+        bru.setVar("starterMonsterId2", res.body.monsters[1].id);
+        bru.setVar("starterMonsterId3", res.body.monsters[2].id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+      description: Collection retrieved
+    - expression: res.body.monsters
+      operator: length
+      value: "3"
+      description: Three starter cards
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,30 @@
+info:
+  name: 12_GM 15 - POST actions - missing playerId
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmResumeBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "abandon"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_player
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

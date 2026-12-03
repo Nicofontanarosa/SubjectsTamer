@@ -1,0 +1,31 @@
+info:
+  name: 10_GM 14 - POST actions - wrong owner
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmResumeBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "abandon",
+        "playerId": "{{battleOtherPlayerId}}"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"
+    - expression: res.body.error
+      operator: eq
+      value: forbidden
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

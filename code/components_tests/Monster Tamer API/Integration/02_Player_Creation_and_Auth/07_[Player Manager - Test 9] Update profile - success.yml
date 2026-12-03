@@ -1,0 +1,42 @@
+info:
+  name: 07_[Player Manager - Test 9] Update profile - success
+  type: http
+  seq: 7
+
+http:
+  method: PUT
+  url: "{{playerManagerUrl}}/players/{{activePlayerId}}"
+  body:
+    type: json
+    data: |-
+      {
+        "nickname": "Updated_{{player-test-nickname}}",
+        "avatar": "mage",
+        "bio": "Profile changed by Bruno"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.player.playerId
+      operator: eq
+      value: "{{activePlayerId}}"
+    - expression: res.body.player.nickname
+      operator: eq
+      value: "Updated_{{player-test-nickname}}"
+    - expression: res.body.player.avatar
+      operator: eq
+      value: mage
+    - expression: res.body.player.bio
+      operator: eq
+      value: Profile changed by Bruno
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

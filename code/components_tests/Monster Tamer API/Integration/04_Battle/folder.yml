@@ -1,0 +1,7 @@
+info:
+  name: 04_Battle
+  type: folder
+  seq: 4
+
+request:
+  auth: inherit

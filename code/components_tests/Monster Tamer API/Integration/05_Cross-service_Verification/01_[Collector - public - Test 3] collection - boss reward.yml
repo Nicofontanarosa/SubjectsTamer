@@ -1,0 +1,29 @@
+info:
+  name: "01_[Collector - public - Test 3] /collection - boss reward"
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{collectorUrl}}/players/{{activePlayerId}}/collection"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("the boss reward is persisted in the player's collection", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.monsters).to.be.an("array");
+          expect(res.body.progress.owned).to.be.at.least(4);
+          expect(
+            res.body.monsters.some((monster) => monster.id === bru.getEnvVar("battle-boss-id"))
+          ).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

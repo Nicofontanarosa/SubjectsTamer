@@ -1,0 +1,21 @@
+[
+  {
+    "id": "english-qualification",
+    "name": "English Language Qualification",
+    "cfu": 3,
+    "department": "Computer Science",
+    "image": "informatica/IdoneitaLinguaInglese.jpg",
+    "rarity": "Common",
+    "stats": {
+      "hp": 1,
+      "attack": 1,
+      "defense": 1
+    },
+    "imageUrl": "/monsters/english-qualification/image",
+    "baseStats": {
+      "hp": 1,
+      "attack": 1,
+      "defense": 1
+    }
+  }
+]

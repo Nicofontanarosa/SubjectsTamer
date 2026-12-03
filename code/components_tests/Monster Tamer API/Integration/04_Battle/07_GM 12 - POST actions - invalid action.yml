@@ -1,0 +1,31 @@
+info:
+  name: 07_GM 12 - POST actions - invalid action
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/no-such-battle/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "dance",
+        "playerId": "{{activePlayerId}}"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_action
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

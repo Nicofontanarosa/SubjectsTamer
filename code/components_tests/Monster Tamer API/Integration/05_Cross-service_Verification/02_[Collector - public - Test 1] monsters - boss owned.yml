@@ -1,0 +1,34 @@
+info:
+  name: "02_[Collector - public - Test 1] /monsters - boss is owned"
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{collectorUrl}}/monsters?playerId={{activePlayerId}}"
+  params:
+    - name: playerId
+      value: "{{activePlayerId}}"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("the catalog marks the boss reward as owned by the player", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.monsters).to.be.an("array");
+          const boss = res.body.monsters.find(
+            (monster) => monster.id === bru.getEnvVar("battle-boss-id")
+          );
+          expect(boss).to.exist;
+          expect(boss.owned).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

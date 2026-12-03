@@ -1,0 +1,38 @@
+info:
+  name: 02_[Player Manager - Test 25] Login - newly created account
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{playerManagerUrl}}/auth/login"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{player-test-email}}",
+        "password": "{{player-test-password}}"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.player.email
+      operator: eq
+      value: "{{player-test-email}}"
+    - expression: res.body.player.nickname
+      operator: eq
+      value: "{{player-test-nickname}}"
+    - expression: res.body.player.avatar
+      operator: eq
+      value: ranger
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

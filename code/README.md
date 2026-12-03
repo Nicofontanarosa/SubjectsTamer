@@ -101,6 +101,27 @@ docker compose -p player-manager-tests -f components_tests/docker_tests/compose.
 docker compose -p game-manager-tests -f components_tests/docker_tests/compose.game_manager.yaml down -v
 ```
 
+# 🧩 Deterministic integration battle test
+
+The Bruno integration test for a boss victory uses the real Game Manager, Collector, Encounter, and application databases. To make the victory repeatable, only the Game Manager loads a test catalog containing one low-stat boss; Collector and Encounter continue using the normal catalog and databases.
+
+For Bruno Desktop, open the `Monster Tamer API` collection and select the `integration-environment` environment. Its service URLs go through the local gateway at `https://localhost:5000`, whose certificate is signed by the project-local development CA. Since the certificates are generated locally and are not included in the repository, first generate them as described in Quickstart. Then, in Bruno, open **Preferences → General**, enable **Use Custom CA Certificate**, and select `secrets/ca-bundle.pem`. Do not select `secrets-test/ca-bundle.pem`; that bundle is for the isolated component-test services. See Bruno's [custom CA certificate instructions](https://docs.usebruno.com/auth/add-and-manage-certs).
+
+After starting the normal application stack, enable this fixture before running the Bruno `Integration/04_Battle` folder. Then run `Integration/05_Cross-service_Verification` to check the persisted Collector reward and Encounter history, followed by `Integration/06_Cleanup`:
+
+```sh
+export SECRETS_GID="$(id -g)"
+docker compose -f docker-compose.yml -f docker-compose.integration-battle.yml up -d --build --force-recreate game-manager
+```
+
+Run the integration folders in order so Bruno's runtime variables are available. After the integration run and cleanup, restore the normal Game Manager catalog:
+
+```sh
+docker compose -f docker-compose.yml up -d --build --force-recreate game-manager
+```
+
+Do not use the battle fixture for normal gameplay.
+
 # ⚙️ How does it work?
 
 For detailed architectural and functional specifications, please refer to the `doc/` directory. The OpenAPI specification files for the microservices are located in the `docs/openapi/` directory and can be viewed via Swagger UI.

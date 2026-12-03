@@ -1,14 +1,11 @@
 info:
-  name: "[Collectore - internal - Test 4] /collection - invalid playerId"
+  name: "01_[Player Manager - Test 32] Delete active integration player"
   type: http
-  seq: 23
+  seq: 1
 
 http:
   method: DELETE
-  url: "{{collectorUrl}}/internal/players/{{test-player-Id-err}}/collection"
-  body:
-    type: json
-    data: '{ "monsterIds": ["test"] }'
+  url: "{{playerManagerUrl}}/players/{{activePlayerId}}"
   auth: inherit
 
 runtime:

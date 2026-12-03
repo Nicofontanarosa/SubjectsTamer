@@ -1,5 +1,5 @@
 info:
-  name: "[Collector - internal - Test 1.1] /initialize - user already exist"
+  name: "[Collector - internal - Test 1.1] /initialize - user already exists"
   type: http
   seq: 16
 

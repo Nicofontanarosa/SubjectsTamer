@@ -1,7 +1,7 @@
 info:
   name: 11_[Player Manager - Test 7] Logout - no server session
   type: http
-  seq: 48
+  seq: 11
 
 http:
   method: POST

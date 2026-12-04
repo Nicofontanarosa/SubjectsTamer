@@ -1,7 +1,7 @@
 info:
   name: 09_[Player Manager - Setup] Register conflict nickname account
   type: http
-  seq: 47
+  seq: 9
 
 http:
   method: POST

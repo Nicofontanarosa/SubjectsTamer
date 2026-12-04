@@ -1,7 +1,7 @@
 info:
   name: 12_[Player Manager - Cleanup] Delete conflict nickname account
   type: http
-  seq: 49
+  seq: 12
 
 http:
   method: DELETE

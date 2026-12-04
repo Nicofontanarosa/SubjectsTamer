@@ -1,7 +1,7 @@
 info:
   name: 05_Cross-service_Verification
   type: folder
-  seq: 5
+  seq: 6
 
 request:
   auth: inherit

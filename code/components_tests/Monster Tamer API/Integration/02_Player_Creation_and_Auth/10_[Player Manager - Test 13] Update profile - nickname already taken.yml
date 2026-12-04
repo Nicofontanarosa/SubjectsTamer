@@ -1,7 +1,7 @@
 info:
   name: 10_[Player Manager - Test 13] Update profile - nickname already taken
   type: http
-  seq: 48
+  seq: 10
 
 http:
   method: PUT

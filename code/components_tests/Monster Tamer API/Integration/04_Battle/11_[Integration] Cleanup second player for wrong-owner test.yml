@@ -1,5 +1,5 @@
 info:
-  name: 11_Cleanup second player for wrong-owner test
+  name: 11_[Integration] Cleanup second player for wrong-owner test
   type: http
   seq: 11
 
@@ -19,3 +19,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

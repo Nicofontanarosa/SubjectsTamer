@@ -1,5 +1,5 @@
 info:
-  name: 09_Setup second player for wrong-owner test
+  name: 09_[Integration] Setup second player for wrong-owner test
   type: http
   seq: 9
 
@@ -39,3 +39,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

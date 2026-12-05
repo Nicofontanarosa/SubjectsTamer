@@ -1,5 +1,6 @@
 import json
 import logging
+import sqlite3
 from datetime import datetime
 
 from flask import Flask, jsonify, request
@@ -183,6 +184,28 @@ def get_encounters(player_id):
 def delete_encounters(player_id):
     with connect("encounters.sqlite") as db:
         db.execute("DELETE FROM encounters WHERE player_id = ?", (player_id,))
+    return "", 204
+
+# Removes one history row when Game Manager compensates a cancelled battle.
+@app.delete("/internal/players/<player_id>/encounters/<battle_id>")
+def delete_encounter(player_id, battle_id):
+    if not isinstance(player_id, str) or not player_id:
+        return error_response("invalid_player", "A player identifier is required", 400)
+    if not isinstance(battle_id, str) or not battle_id or len(battle_id) > 80:
+        return error_response("invalid_battle", "A valid battle identifier is required", 400)
+    try:
+        with connect("encounters.sqlite") as db:
+            db.execute(
+                "DELETE FROM encounters WHERE player_id = ? AND battle_id = ?",
+                (player_id, battle_id),
+            )
+    except sqlite3.Error:
+        app.logger.exception(
+            "Failed to compensate encounter battle_id=%s player_id=%s",
+            battle_id,
+            player_id,
+        )
+        return error_response("database_error", "Unable to remove the encounter", 500)
     return "", 204
 
 # Espone un controllo minimale per verificare che il servizio sia attivo.

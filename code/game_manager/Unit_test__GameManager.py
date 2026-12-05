@@ -1,6 +1,7 @@
 #!non usare questo file per testare il servizio, ma solo per testare le funzioni interne del modulo game_manager.py
 #!non aggiungerlo al dockerfile, non è necessario per il servizio in produzione.
 import os
+import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -219,3 +220,117 @@ def test_cleanup_expired_removes_stale_battle_and_player_index():
             assert "active" in game_manager.BATTLES
             assert "p1" not in game_manager.PLAYER_BATTLES
             assert game_manager.PLAYER_BATTLES["p2"] == "active"
+
+
+def test_downstream_5xx_waits_for_the_next_reconciliation_cycle():
+    response_503 = type("Response", (), {"status_code": 503, "text": "temporary"})()
+
+    with patch.object(game_manager.requests, "post", return_value=response_503) as post_request:
+        result = game_manager.call_downstream_once(
+            battle_id="battle-1",
+            player_id="player-1",
+            service="encounter",
+            endpoint="https://encounter/internal/encounters",
+            payload={"battleId": "battle-1"},
+        )
+
+    assert result["status"] == "pending"
+    assert result["diagnostic"]["nextRetrySeconds"] == game_manager.RECONCILIATION_INTERVAL_SECONDS
+    post_request.assert_called_once()
+
+
+def test_downstream_retry_does_not_retry_deterministic_client_errors():
+    response_400 = type("Response", (), {"status_code": 400, "text": "invalid payload"})()
+
+    with patch.object(game_manager.requests, "post", return_value=response_400) as post_request:
+        result = game_manager.call_downstream_once(
+            battle_id="battle-2",
+            player_id="player-2",
+            service="collector",
+            endpoint="https://collector/internal/players/player-2/collection/monsters",
+            payload={"monsterId": "invalid"},
+        )
+
+    assert result["status"] == "failed_4xx"
+    assert result["diagnostic"]["status_code"] == 400
+    post_request.assert_called_once()
+
+
+def test_pending_scan_continues_after_one_battle_remains_transient():
+    with patch.object(
+        game_manager, "get_pending_battles", return_value=["battle-pending", "battle-ready"]
+    ), patch.object(
+        game_manager, "reconcile_battle", side_effect=["pending", "succeeded"]
+    ) as reconcile:
+        game_manager.reconcile_pending_battles_once()
+
+    assert reconcile.call_count == 2
+    assert [call.args[0] for call in reconcile.call_args_list] == [
+        "battle-pending",
+        "battle-ready",
+    ]
+
+
+def test_pending_scan_continues_after_unexpected_record_error():
+    with patch.object(
+        game_manager, "get_pending_battles", return_value=["battle-broken", "battle-ready"]
+    ), patch.object(
+        game_manager,
+        "reconcile_battle",
+        side_effect=[RuntimeError("unexpected record error"), "succeeded"],
+    ) as reconcile:
+        game_manager.reconcile_pending_battles_once()
+
+    assert reconcile.call_count == 2
+    assert [call.args[0] for call in reconcile.call_args_list] == [
+        "battle-broken",
+        "battle-ready",
+    ]
+
+
+def test_permanent_downstream_error_deletes_the_successful_side_effect(tmp_path, monkeypatch):
+    def connect_test_database(database_name):
+        connection = sqlite3.connect(tmp_path / database_name)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA journal_mode = WAL")
+        return connection
+
+    monkeypatch.setattr(game_manager, "connect", connect_test_database)
+    game_manager.initialize_database()
+    game_manager.save_completed_battle(
+        {
+            "battle_id": "battle-compensation",
+            "player_id": "player-compensation",
+            "boss_id": "boss-compensation",
+            "team_json": '["one","two","three"]',
+            "result": "win",
+            "outcome": "victory",
+            "turns": 3,
+            "started_at": "2026-12-02T00:00:00+00:00",
+            "completed_at": "2026-12-02T00:01:00+00:00",
+            "collector_status": "pending",
+            "encounter_status": "pending",
+            "updated_at": "2026-12-02T00:01:00+00:00",
+        }
+    )
+    game_manager.update_propagation_status("battle-compensation", "collector", "succeeded")
+    game_manager.update_propagation_status(
+        "battle-compensation",
+        "encounter",
+        "failed_4xx",
+        {"status_code": 400, "response": "invalid encounter"},
+    )
+    response_204 = type("Response", (), {"status_code": 204, "text": ""})()
+
+    with patch.object(game_manager.requests, "delete", return_value=response_204) as delete_request:
+        result = game_manager.mark_completed_record_terminal("battle-compensation")
+
+    row = game_manager.get_completed_battle("battle-compensation")
+    assert result == "cancelled"
+    assert row["finalized"] == 1
+    assert row["compensation_status"] == "compensated"
+    assert row["collector_compensation_status"] == "succeeded"
+    assert delete_request.call_args.args[0].endswith(
+        "/internal/players/player-compensation/collection/monsters/boss-compensation"
+    )

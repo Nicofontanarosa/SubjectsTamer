@@ -54,7 +54,9 @@ SECRETS_GID="$(id -g)" docker compose down
 
 This stops the services but preserves player accounts, collections, and history. To permanently delete that data as well, run `docker compose down --volumes` instead.
 
-Player Manager, Collector, and Encounter each own a persistent SQLite database. Active battle state is held in Game Manager memory and is discarded after 30 minutes of inactivity or when Game Manager restarts. Completed history and rewards are saved before a battle is reported complete.
+Player Manager, Collector, Encounter, and Game Manager each own an isolated SQLite database. Game Manager keeps only in-progress battles in process memory; inactivity for 30 minutes or a Game Manager restart discards that temporary state without recording a loss. Explicit abandonment is saved as a loss. Completed battle propagation state is stored in Game Manager's `game_manager.sqlite`; an in-process recovery worker retries unfinished Collector/Encounter updates, and another battle for that player is blocked until synchronization finishes or the result is permanently cancelled.
+
+Game Manager logs at `LOG_LEVEL` (default `INFO`) using timestamp, severity, logger, event name, and structured `key=value` diagnostic fields. Propagation and retry diagnostics include battle/player IDs, service, endpoint, HTTP method, response status or network/timeout category, attempt, payload, response body, and detail. Permanent 4xx responses are logged at `ERROR` and are not retried; each compensating DELETE result is logged separately. The OpenAPI contracts define item-scoped compensation operations—remove one Collector card or one Encounter by player and battle ID—which must return 204 when the item is already absent as well as when removed. Game Manager only marks compensation successful after a successful DELETE response; transient DELETE failures remain pending and keep the player blocked, while permanent compensation failures are recorded and reported without claiming success.
 
 # 🧪 Component tests with Bruno
 

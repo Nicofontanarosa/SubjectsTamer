@@ -26,6 +26,8 @@ def update_team(player_id):
         return error_response("unknown_card", "Every team card must be in the catalog", 400)
     try:
         with connect("collection.sqlite") as db:
+            # Serialize ownership validation with compensation deletes.
+            db.execute("BEGIN IMMEDIATE")
             owned = set(owned_ids(db, player_id))
             if not set(monster_ids).issubset(owned):
                 return error_response("not_owned", "Your team can only use cards in your collection", 400)
@@ -45,6 +47,7 @@ def update_team(player_id):
 def get_validated_team(player_id):
     try:
         with connect("collection.sqlite") as db:
+            db.execute("BEGIN IMMEDIATE")
             ids = owned_ids(db, player_id)
             team_ids = saved_team(db, player_id)
     except sqlite3.Error:

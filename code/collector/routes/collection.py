@@ -80,6 +80,53 @@ def add_monster(player_id):
         return database_error_response("adding a monster to a player's collection")
     return jsonify({"playerId": player_id, "monster": monsters[monster_id], "owned": len(ids)}), 200
 
+# Removes one captured card when Game Manager compensates a cancelled victory.
+@collection_bp.delete("/internal/players/<player_id>/collection/monsters/<monster_id>")
+def remove_monster(player_id, monster_id):
+    if not player_id or monster_id not in current_app.config["MONSTERS"]:
+        return error_response("invalid_card", "A valid player and catalog card are required", 400)
+    try:
+        with connect("collection.sqlite") as db:
+            # Keep replacement and removal atomic with concurrent team updates.
+            db.execute("BEGIN IMMEDIATE")
+            team = db.execute(
+                "SELECT slot_1, slot_2, slot_3 FROM teams WHERE player_id = ?",
+                (player_id,),
+            ).fetchone()
+            if team is not None:
+                team_slots = [team["slot_1"], team["slot_2"], team["slot_3"]]
+                replaced_slots = [
+                    index for index, team_monster_id in enumerate(team_slots)
+                    if team_monster_id == monster_id
+                ]
+                if replaced_slots:
+                    assigned_ids = set(team_slots)
+                    replacements = [
+                        owned_monster_id
+                        for owned_monster_id in owned_ids(db, player_id)
+                        if owned_monster_id != monster_id
+                        and owned_monster_id not in assigned_ids
+                    ]
+                    if len(replacements) < len(replaced_slots):
+                        # Do not leave a saved team pointing at an unowned card.
+                        db.execute("DELETE FROM teams WHERE player_id = ?", (player_id,))
+                    else:
+                        slot_columns = ("slot_1", "slot_2", "slot_3")
+                        for slot_index, replacement_id in zip(replaced_slots, replacements):
+                            db.execute(
+                                f"UPDATE teams SET {slot_columns[slot_index]} = ? "
+                                "WHERE player_id = ?",
+                                (replacement_id, player_id),
+                            )
+                            assigned_ids.add(replacement_id)
+            db.execute(
+                "DELETE FROM collection WHERE player_id = ? AND monster_id = ?",
+                (player_id, monster_id),
+            )
+    except sqlite3.Error:
+        return database_error_response("compensating a captured card")
+    return "", 204
+
 # Deletes the player's collection and team from the database.
 @collection_bp.delete("/internal/players/<player_id>/collection")
 def delete_collection(player_id):

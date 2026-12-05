@@ -104,6 +104,8 @@ services:
       CA_BUNDLE: /run/secrets/ca
       # If there are no moves for 30 minutes, the Game Manager considers the battle expired and clears its temporary in-memory state.
       BATTLE_TTL_MINUTES: 30
+      DATA_DIR: /data
+      RECONCILIATION_INTERVAL_SECONDS: 300
     group_add:
       - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
     secrets:
@@ -112,6 +114,8 @@ services:
         target: cert
       - source: game_manager_key
         target: key
+    volumes:
+      - game-manager-data:/data
     depends_on:
       collector:
         condition: service_healthy
@@ -169,3 +173,5 @@ volumes:
     name: code_collector-data
   encounter-data:
     name: code_encounter-data
+  game-manager-data:
+    name: code_game-manager-data

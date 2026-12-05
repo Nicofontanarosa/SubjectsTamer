@@ -3,7 +3,9 @@ WORKDIR /app
 COPY game_manager/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
     && useradd --system --uid 10001 --create-home appuser \
-    && chown -R appuser:appuser /app
+    && mkdir -p /data \
+    && chown -R appuser:appuser /app /data
+ENV DATA_DIR=/data
 COPY common /app/common
 COPY shared /app/shared
 COPY game_manager/app.py /app/app.py

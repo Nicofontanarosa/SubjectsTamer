@@ -57,6 +57,23 @@ paths:
       summary: Delete a player's history during account deletion
       responses:
         "204": { description: History removed }
+  /internal/players/{playerId}/encounters/{battleId}:
+    delete:
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: battleId
+          in: path
+          required: true
+          schema: { type: string }
+      summary: Remove one encounter when compensating a cancelled battle
+      description: Idempotent compensation operation. Returns 204 when the encounter was removed or was already absent for this player.
+      responses:
+        "204": { description: Encounter removed or already absent }
+        "400": { description: Invalid player or battle identifier }
+        "500": { description: Database failure while removing an encounter }    
   /health:
     get:
       responses:

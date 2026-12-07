@@ -24,12 +24,12 @@ jobs:
         run: pip install bandit pip-audit
 
       - name: Run Bandit on services
-        run: bandit -r collector encounter game_manager player_manager gateway --severity-level medium
+        run: bandit -r code/collector code/encounter code/game_manager code/player_manager code/gateway  --severity-level medium
       
       #2) audit
       - name: Audit Python dependencies per service
         run: |
-          for f in collector/requirements.txt encounter/requirements.txt game_manager/requirements.txt player_manager/requirements.txt gateway/requirements.txt; do
+          for f in code/collector/requirements.txt code/encounter/requirements.txt code/game_manager/requirements.txt code/player_manager/requirements.txt code/gateway/requirements.txt; do
             if [ -f "$f" ]; then
               echo "Auditing $f"
               pip-audit -r "$f"
@@ -57,13 +57,13 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Build service image
-        run: docker build -t ci-${{ matrix.service }} ./${{ matrix.service }}
+        run: docker build -t ci-${{ matrix.service }} -f ./code/${{ matrix.service }}/Dockerfile ./code
 
       - name: Scan Dockerfile configuration
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
-          scan-ref: ./${{ matrix.service }}/Dockerfile
+          scan-ref: ./code/${{ matrix.service }}/Dockerfile
           severity: CRITICAL, HIGH
           exit-code: "1"
 
@@ -71,6 +71,6 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ci-${{ matrix.service }}
-          severity: CRITICAL, HIGH
+          severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"

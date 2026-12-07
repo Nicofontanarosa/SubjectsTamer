@@ -114,7 +114,7 @@ def remove_monster(player_id, monster_id):
                         slot_columns = ("slot_1", "slot_2", "slot_3")
                         for slot_index, replacement_id in zip(replaced_slots, replacements):
                             db.execute(
-                                f"UPDATE teams SET {slot_columns[slot_index]} = ? "
+                                f"UPDATE teams SET {slot_columns[slot_index]} = ? "  # nosec B608
                                 "WHERE player_id = ?",
                                 (replacement_id, player_id),
                             )

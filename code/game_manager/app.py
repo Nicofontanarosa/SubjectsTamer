@@ -170,12 +170,12 @@ def get_pending_battles(player_id=None):
     with connect("game_manager.sqlite") as db:
         if player_id is None:
             rows = db.execute(
-                f"SELECT battle_id FROM {COMPLETED_BATTLES_TABLE} "
+                f"SELECT battle_id FROM {COMPLETED_BATTLES_TABLE} "  # nosec B608
                 "WHERE finalized = 0 ORDER BY completed_at, battle_id"
             ).fetchall()
         else:
             rows = db.execute(
-                f"SELECT battle_id FROM {COMPLETED_BATTLES_TABLE} "
+                f"SELECT battle_id FROM {COMPLETED_BATTLES_TABLE} "  # nosec B608
                 "WHERE finalized = 0 AND player_id = ? ORDER BY completed_at, battle_id",
                 (player_id,),
             ).fetchall()
@@ -185,7 +185,7 @@ def get_pending_battles(player_id=None):
 def get_completed_battle(battle_id):
     with connect("game_manager.sqlite") as db:
         row = db.execute(
-            f"SELECT * FROM {COMPLETED_BATTLES_TABLE} WHERE battle_id = ?",
+            f"SELECT * FROM {COMPLETED_BATTLES_TABLE} WHERE battle_id = ?",  # nosec B608
             (battle_id,),
         ).fetchone()
     return dict(row) if row else None
@@ -199,19 +199,19 @@ def update_propagation_status(battle_id, service, status, diagnostic=None):
     with connect("game_manager.sqlite") as db:
         if diagnostic:
             row = db.execute(
-                f"SELECT diagnostics_json FROM {COMPLETED_BATTLES_TABLE} WHERE battle_id = ?",
+                f"SELECT diagnostics_json FROM {COMPLETED_BATTLES_TABLE} WHERE battle_id = ?",  # nosec B608
                 (battle_id,),
             ).fetchone()
             diagnostics = json.loads(row["diagnostics_json"]) if row else []
             diagnostics = (diagnostics + [diagnostic])[-MAX_STORED_DIAGNOSTICS_PER_BATTLE:]
             db.execute(
-                f"UPDATE {COMPLETED_BATTLES_TABLE} SET {status_column} = ?, "
+                f"UPDATE {COMPLETED_BATTLES_TABLE} SET {status_column} = ?, "  # nosec B608
                 "diagnostics_json = ?, updated_at = ? WHERE battle_id = ?",
                 (status, json.dumps(diagnostics), datetime.now(timezone.utc).isoformat(), battle_id),
             )
         else:
             db.execute(
-                f"UPDATE {COMPLETED_BATTLES_TABLE} SET {status_column} = ?, "
+                f"UPDATE {COMPLETED_BATTLES_TABLE} SET {status_column} = ?, "  # nosec B608
                 "updated_at = ? WHERE battle_id = ?",
                 (status, datetime.now(timezone.utc).isoformat(), battle_id),
             )
@@ -228,13 +228,13 @@ def update_compensation_status(battle_id, service, status, diagnostic=None):
     with connect("game_manager.sqlite") as db:
         if diagnostic:
             row = db.execute(
-                f"SELECT diagnostics_json FROM {COMPLETED_BATTLES_TABLE} WHERE battle_id = ?",
+                f"SELECT diagnostics_json FROM {COMPLETED_BATTLES_TABLE} WHERE battle_id = ?",  # nosec B608
                 (battle_id,),
             ).fetchone()
             diagnostics = json.loads(row["diagnostics_json"]) if row else []
             diagnostics = (diagnostics + [diagnostic])[-MAX_STORED_DIAGNOSTICS_PER_BATTLE:]
             db.execute(
-                f"UPDATE {COMPLETED_BATTLES_TABLE} SET {status_column} = ?, "
+                f"UPDATE {COMPLETED_BATTLES_TABLE} SET {status_column} = ?, "  # nosec B608
                 "diagnostics_json = ?, updated_at = ? WHERE battle_id = ?",
                 (
                     status,
@@ -245,7 +245,7 @@ def update_compensation_status(battle_id, service, status, diagnostic=None):
             )
         else:
             db.execute(
-                f"UPDATE {COMPLETED_BATTLES_TABLE} SET {status_column} = ?, "
+                f"UPDATE {COMPLETED_BATTLES_TABLE} SET {status_column} = ?, "  # nosec B608
                 "updated_at = ? WHERE battle_id = ?",
                 (status, datetime.now(timezone.utc).isoformat(), battle_id),
             )
@@ -254,7 +254,7 @@ def update_compensation_status(battle_id, service, status, diagnostic=None):
 def set_terminal_battle_status(battle_id, terminal_status, compensation_status):
     with connect("game_manager.sqlite") as db:
         db.execute(
-            f"UPDATE {COMPLETED_BATTLES_TABLE} SET finalized = 1, "
+            f"UPDATE {COMPLETED_BATTLES_TABLE} SET finalized = 1, "  # nosec B608
             "terminal_status = ?, compensation_status = ?, updated_at = ? "
             "WHERE battle_id = ?",
             (
@@ -269,7 +269,7 @@ def set_terminal_battle_status(battle_id, terminal_status, compensation_status):
 def set_compensation_overall_status(battle_id, status):
     with connect("game_manager.sqlite") as db:
         db.execute(
-            f"UPDATE {COMPLETED_BATTLES_TABLE} SET compensation_status = ?, "
+            f"UPDATE {COMPLETED_BATTLES_TABLE} SET compensation_status = ?, "  # nosec B608
             "updated_at = ? WHERE battle_id = ?",
             (status, datetime.now(timezone.utc).isoformat(), battle_id),
         )
@@ -674,7 +674,7 @@ def mark_completed_record_terminal(battle_id):
     ] == "succeeded":
         with connect("game_manager.sqlite") as db:
             db.execute(
-                f"UPDATE {COMPLETED_BATTLES_TABLE} SET finalized = 1, "
+                f"UPDATE {COMPLETED_BATTLES_TABLE} SET finalized = 1, "  # nosec B608
                 "terminal_status = 'succeeded', updated_at = ? WHERE battle_id = ?",
                 (datetime.now(timezone.utc).isoformat(), battle_id),
             )

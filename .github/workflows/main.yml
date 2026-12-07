@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs: 
+# Job 1: analisi statica del codice, controllo dipendenze Python e ricerca segreti (con bandit, audit e trivy)
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      
+      #1) bandit
+      - name: Install security tools
+        run: pip install bandit pip-audit
+
+      - name: Run Bandit on services
+        run: bandit -r collector encounter game_manager player_manager gateway --severity-level medium
+      
+      #2) audit
+      - name: Audit Python dependencies per service
+        run: |
+          for f in collector/requirements.txt encounter/requirements.txt game_manager/requirements.txt player_manager/requirements.txt gateway/requirements.txt; do
+            if [ -f "$f" ]; then
+              echo "Auditing $f"
+              pip-audit -r "$f"
+            fi
+          done
+      
+      #3) trivy
+      - name: Scan repository (for secrets)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scanners: vuln,misconfig,secret 
+          #(non solo secrets, perchè? meglio stesso check con tool diversi che un solo check)
+          severity: MEDIUM,HIGH,CRITICAL
+          exit-code: "1"
+
+# Job 2: build delle immagini Docker e controllo di Dockerfile e vulnerabilità (con trivy)
+  images: 
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [collector, encounter, game_manager, player_manager, gateway, frontend]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build service image
+        run: docker build -t ci-${{ matrix.service }} ./${{ matrix.service }}
+
+      - name: Scan Dockerfile configuration
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: ./${{ matrix.service }}/Dockerfile
+          severity: CRITICAL, HIGH
+          exit-code: "1"
+
+      - name: Scan built image for fixable CRITICAL and HIGH CVEs
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ci-${{ matrix.service }}
+          severity: CRITICAL, HIGH
+          ignore-unfixed: true
+          exit-code: "1"

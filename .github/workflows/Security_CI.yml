@@ -48,6 +48,7 @@ jobs:
           #(non solo secrets, perchè? meglio stesso check con tool diversi che un solo check)
           severity: MEDIUM,HIGH,CRITICAL
           exit-code: "1"
+          trivyignores: .trivyignore
 
 # Job 2: build delle immagini Docker e controllo di Dockerfile e vulnerabilità (con trivy)
   images: 
@@ -69,6 +70,7 @@ jobs:
           scan-ref: ./code/${{ matrix.service }}/Dockerfile
           severity: CRITICAL,HIGH
           exit-code: "1"
+          trivyignores: .trivyignore
 
       - name: Scan built image for fixable CRITICAL and HIGH CVEs
         uses: aquasecurity/trivy-action@v0.36.0
@@ -77,3 +79,4 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
+          trivyignores: .trivyignore

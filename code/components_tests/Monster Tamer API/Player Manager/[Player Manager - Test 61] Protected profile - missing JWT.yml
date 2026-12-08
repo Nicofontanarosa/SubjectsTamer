@@ -1,0 +1,24 @@
+info:
+  name: '[Player Manager - Test 61] Protected profile - missing JWT'
+  type: http
+  seq: 61
+http:
+  method: GET
+  url: '{{playerManagerUrl}}/players/{{test-player-Id}}'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '401'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

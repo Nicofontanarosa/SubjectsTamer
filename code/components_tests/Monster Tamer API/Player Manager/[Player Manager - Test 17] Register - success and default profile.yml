@@ -1,0 +1,41 @@
+info:
+  name: '[Player Manager - Test 17] Register - success and default profile'
+  type: http
+  seq: 17
+http:
+  method: POST
+  url: '{{playerManagerUrl}}/internal/registration'
+  body:
+    type: json
+    data: "{\n  \"playerId\": \"test-registration-success\",\n  \"nickname\": \"RegisteredPlayer\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '201'
+  - expression: res.body.player.playerId
+    operator: eq
+    value: test-registration-success
+  - expression: res.body.player.nickname
+    operator: eq
+    value: RegisteredPlayer
+  - expression: res.body.player.avatar
+    operator: eq
+    value: ranger
+  - expression: res.body.player.bio
+    operator: eq
+    value: ''
+  - expression: res.body.player.createdAt
+    operator: isNotEmpty
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,30 @@
+info:
+  name: '[Player Manager - Test 70] Register - definitive rejection with failed rollback'
+  type: http
+  seq: 70
+http:
+  method: POST
+  url: '{{playerManagerUrl}}/internal/registration'
+  auth: inherit
+  body:
+    type: json
+    data: "{\n  \"playerId\": \"test-registration-rollback\",\n  \"nickname\": \" \"\n}"
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '502'
+  - expression: res.body.error
+    operator: eq
+    value: cleanup_incomplete
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -10,6 +10,8 @@ services:
       CATALOG_PATH: /app/shared/catalog-test.json
       DATA_DIR: /data
       CA_BUNDLE: /run/secrets/ca
+      SERVICE_AUTH_TEST_MODE: "1"
+      AUTHENTICATOR_URL: https://dependencies:5005
     group_add:
       - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
     secrets:
@@ -24,6 +26,8 @@ services:
     ports:
       - "127.0.0.1:5006:5005"
     depends_on:
+      dependencies:
+        condition: service_healthy
       seed:
         condition: service_completed_successfully
     healthcheck:
@@ -47,10 +51,34 @@ services:
       - ./seed_test_db_collector.py:/app/seed_test_db_collector.py:ro
     restart: "no"
 
+  # Stub condiviso, usato solo per simulare l'introspection nei component test.
+  dependencies:
+    build:
+      context: ./player_manager_stub
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: dependencies_cert
+        target: cert
+      - source: dependencies_key
+        target: key
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', timeout=2, context=ssl.create_default_context(cafile='/run/secrets/ca'))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+
 volumes:
   collector-test-data:
 
 secrets:
+  dependencies_cert:
+    file: ../../secrets-test/dependencies.crt
+  dependencies_key:
+    file: ../../secrets-test/dependencies.key
   ca:
     file: ../../secrets-test/ca-bundle.pem
   collector_cert:

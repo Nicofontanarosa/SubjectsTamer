@@ -1,0 +1,33 @@
+info:
+  name: '[Player Manager - Test 12] Register - invalid nickname'
+  type: http
+  seq: 12
+http:
+  method: POST
+  url: '{{playerManagerUrl}}/internal/registration'
+  body:
+    type: json
+    data: "{\n  \"playerId\": \"test-registration-invalid\",\n  \"nickname\": \"  \"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '400'
+  - expression: res.body.error
+    operator: eq
+    value: invalid_nickname
+  - expression: res.body.message
+    operator: eq
+    value: Nickname must contain 1 to 32 characters
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

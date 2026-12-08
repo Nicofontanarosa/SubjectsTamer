@@ -2,33 +2,36 @@
 
 import logging
 
+import click
+
 from flask import Flask, jsonify, request
+from common.service_auth import protect
 
 # gunicorn carica app.py come modulo singolo; negli import da package usiamo i percorsi relativi.
 if __package__:
-    from .component import authentication, player_profile, tutorial as tutorial_component
+    from .component import player_registration, player_profile, tutorial as tutorial_component
     from .component.exceptions import (
-        ApplicationError, AuthenticationError, ConflictError, DependencyError,
+        ApplicationError, ConflictError, DependencyError,
         NotFoundError, StorageError, ValidationError,
     )
     from .database import Database
 else:
-    from component import authentication, player_profile, tutorial as tutorial_component
+    from component import player_registration, player_profile, tutorial as tutorial_component
     from component.exceptions import (
-        ApplicationError, AuthenticationError, ConflictError, DependencyError,
+        ApplicationError, ConflictError, DependencyError,
         NotFoundError, StorageError, ValidationError,
     )
     from database import Database
 
 
 app = Flask(__name__)
+protect(app, "player_manager")
 app.logger.setLevel(logging.INFO)
 
 # le componenti sollevano eccezioni applicative, app.py decide lo status HTTP.
-# in questo modo authentication e player_profile non devono importare Flask.
+# in questo modo player_registration e player_profile non devono importare Flask.
 ERROR_STATUS = {
     ValidationError: 400,
-    AuthenticationError: 401,
     NotFoundError: 404,
     ConflictError: 409,
     StorageError: 500,
@@ -53,10 +56,9 @@ def get_json_body():
 
 def player_response_data(player):
     # qui trasformiamo i nomi delle colonne del db nel formato JSON pubblico.
-    # password_hash rimane nel database e non viene mai incluso nella risposta.
+    # Il database contiene soltanto i dati del profilo.
     return {
         "playerId": player["player_id"],
-        "email": player["email"],
         "nickname": player["nickname"],
         "avatar": player["avatar"],
         "bio": player["bio"],
@@ -64,24 +66,10 @@ def player_response_data(player):
     }
 
 
-# POST /players: leggiamo il body e deleghiamo la registrazione alla componente.
-@app.post("/players")
+@app.post("/internal/registration")
 def register_player():
-    player = authentication.register_player(get_json_body())
-    return jsonify({"player": player_response_data(player)}), 201
-
-
-# POST /auth/login: la componente verifica le credenziali, qui prepariamo la risposta.
-@app.post("/auth/login")
-def login():
-    player = authentication.login(get_json_body())
-    return jsonify({"player": player_response_data(player)}), 200
-
-
-# per ora non abbiamo sessioni o token da invalidare: logout restituisce solo 204.
-@app.post("/auth/logout")
-def logout():
-    return "", 204
+    player, created = player_registration.register_player(get_json_body())
+    return jsonify({"player": player_response_data(player)}), 201 if created else 200
 
 
 # <player_id> arriva dall'URL; la componente recupera il player dal database.
@@ -99,7 +87,7 @@ def update_player(player_id):
 
 
 # DELETE /players/<player_id>: la componente elimina i dati, app.py risponde senza body.
-@app.delete("/players/<player_id>")
+@app.delete("/internal/players/<player_id>")
 def delete_player(player_id):
     player_profile.delete_player(player_id)
     return "", 204
@@ -121,3 +109,23 @@ def health():
 # prepara il database prima che il worker inizi a gestire richieste http.
 with app.app_context():
     Database.initialize_database()
+
+
+@app.cli.command("finish-deletion")
+@click.argument("player_id")
+def finish_deletion(player_id):
+    # da usare dopo la scadenza del token, soltanto per un account in cancellazione.
+    if __package__:
+        from .component.lifecycle import auth_request
+    else:
+        from component.lifecycle import auth_request
+    if auth_request("GET", player_id) != "deleting":
+        raise click.ClickException("Account is not awaiting deletion")
+    player_profile.delete_player(player_id)
+
+
+@app.cli.command("abort-registration")
+@click.argument("player_id")
+def abort_registration(player_id):
+    # usare dopo aver fermato i tentativi del client e verificato le richieste remote in corso.
+    player_profile.abort_registration(player_id)

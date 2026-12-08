@@ -15,11 +15,6 @@ class ValidationError(ApplicationError):
     pass
 
 
-class AuthenticationError(ApplicationError):
-    # credenziali errate durante il login.
-    pass
-
-
 class NotFoundError(ApplicationError):
     # risorsa richiesta non presente nel database.
     pass

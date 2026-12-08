@@ -34,5 +34,21 @@ generate_bundle() {
   echo "Prepared ./$output_dir: $(ls "$output_dir" | wc -l) files"
 }
 
-generate_bundle secrets "gateway player-manager collector game-manager encounter frontend"
-generate_bundle secrets-test "player-manager collector encounter game-manager dependencies collector-stub encounter-stub"
+generate_bundle secrets "gateway player-manager collector game-manager encounter frontend authenticator"
+generate_bundle secrets-test "player-manager collector encounter game-manager dependencies collector-stub encounter-stub authenticator"
+
+# Signing keys are independent of TLS keys, and survive ordinary restarts.
+for dir in secrets secrets-test; do
+  if [ ! -s "$dir/jwt_private.pem" ]; then
+    openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$dir/jwt_private.pem"
+  fi
+  openssl pkey -in "$dir/jwt_private.pem" -pubout -out "$dir/jwt_public.pem"
+  chmod 640 "$dir/jwt_private.pem"
+  chmod 644 "$dir/jwt_public.pem"
+done
+for edge in gateway_authenticator gateway_player_manager gateway_collector gateway_game_manager gateway_encounter player_manager_authenticator collector_authenticator encounter_authenticator game_manager_authenticator player_manager_collector player_manager_encounter player_manager_game_manager game_manager_collector game_manager_encounter; do
+  if [ ! -s "secrets/svc_$edge" ]; then
+    openssl rand -hex 32 > "secrets/svc_$edge"
+  fi
+  chmod 640 "secrets/svc_$edge"
+done

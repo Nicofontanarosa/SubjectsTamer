@@ -1,0 +1,33 @@
+info:
+  name: '[Player Manager - Test 15] Register - unknown identity'
+  type: http
+  seq: 15
+http:
+  method: POST
+  url: '{{playerManagerUrl}}/internal/registration'
+  body:
+    type: json
+    data: "{\n  \"playerId\": \"test-unknown-identity\",\n  \"nickname\": \"UnknownPlayer\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '404'
+  - expression: res.body.error
+    operator: eq
+    value: not_found
+  - expression: res.body.message
+    operator: eq
+    value: Account not found
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

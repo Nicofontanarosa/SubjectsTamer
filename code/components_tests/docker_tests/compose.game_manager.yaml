@@ -10,6 +10,8 @@ services:
       COLLECTOR_URL: https://collector-stub:5005
       ENCOUNTER_URL: https://encounter-stub:5005
       CA_BUNDLE: /run/secrets/ca
+      SERVICE_AUTH_TEST_MODE: "1"
+      AUTHENTICATOR_URL: https://dependencies:5005
       BATTLE_TTL_MINUTES: "30"
     group_add:
       - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
@@ -22,6 +24,8 @@ services:
     ports:
       - "127.0.0.1:5010:5005"
     depends_on:
+      dependencies:
+        condition: service_healthy
       collector-stub:
         condition: service_healthy
       encounter-stub:
@@ -73,7 +77,31 @@ services:
       retries: 10
       start_period: 5s
 
+  # Stub condiviso, usato solo per simulare l'introspection nei component test.
+  dependencies:
+    build:
+      context: ./player_manager_stub
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    secrets:
+      - ca
+      - source: dependencies_cert
+        target: cert
+      - source: dependencies_key
+        target: key
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', timeout=2, context=ssl.create_default_context(cafile='/run/secrets/ca'))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+
 secrets:
+  dependencies_cert:
+    file: ../../secrets-test/dependencies.crt
+  dependencies_key:
+    file: ../../secrets-test/dependencies.key
   ca:
     file: ../../secrets-test/ca-bundle.pem
   game_manager_cert:

@@ -1,0 +1,44 @@
+info:
+  name: '[Authenticator - Test 24] Login - second session'
+  type: http
+  seq: 24
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/auth/login'
+  body:
+    type: json
+    data: "{\n  \"email\": \"new.auth@example.com\",\n  \"password\": \"{{player-test-password}}\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.access_token
+    operator: isNotEmpty
+  - expression: res.body.token_type
+    operator: eq
+    value: Bearer
+  - expression: res.body.expires_in
+    operator: eq
+    value: '300'
+  - expression: res.body.email
+    operator: eq
+    value: new.auth@example.com
+  - expression: res.body.playerId
+    operator: eq
+    value: '{{pendingId}}'
+  scripts:
+  - type: after-response
+    code: bru.setVar("secondToken", res.body.access_token);
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

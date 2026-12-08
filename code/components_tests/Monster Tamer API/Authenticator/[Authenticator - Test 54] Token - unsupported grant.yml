@@ -1,0 +1,36 @@
+info:
+  name: '[Authenticator - Test 54] Token - unsupported grant'
+  type: http
+  seq: 54
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/token'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
+  body:
+    type: form-urlencoded
+    data:
+    - name: grant_type
+      value: client_credentials
+    - name: username
+      value: '{{player-test-email}}'
+    - name: password
+      value: '{{player-test-password}}'
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '400'
+  - expression: res.body.error
+    operator: eq
+    value: unsupported_grant_type
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

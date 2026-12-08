@@ -7,6 +7,11 @@ http:
   method: POST
   url: "{{collectorUrl}}/internal/players/{{test-player-Id-new}}/collection/initialize"
   auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
 
 runtime:
   assertions:

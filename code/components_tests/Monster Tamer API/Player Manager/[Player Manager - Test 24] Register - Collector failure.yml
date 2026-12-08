@@ -1,0 +1,33 @@
+info:
+  name: '[Player Manager - Test 24] Register - Collector failure'
+  type: http
+  seq: 24
+http:
+  method: POST
+  url: '{{playerManagerUrl}}/internal/registration'
+  body:
+    type: json
+    data: "{\n  \"playerId\": \"test-registration-failure\",\n  \"nickname\": \"RetryPlayer\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '502'
+  - expression: res.body.error
+    operator: eq
+    value: initialization_failed
+  - expression: res.body.message
+    operator: eq
+    value: The starting collection could not be created
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

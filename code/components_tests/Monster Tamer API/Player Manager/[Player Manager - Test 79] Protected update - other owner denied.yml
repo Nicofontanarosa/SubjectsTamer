@@ -1,0 +1,35 @@
+info:
+  name: '[Player Manager - Test 79] Protected update - other owner denied'
+  type: http
+  seq: 79
+http:
+  method: PUT
+  url: '{{playerManagerUrl}}/players/{{player-second-id}}'
+  body:
+    type: json
+    data: "{\n  \"nickname\": \"UnauthorizedUpdate\",\n  \"avatar\": \"mage\",\n  \"bio\": \"Unauthorized profile change\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
+  - name: Authorization
+    value: Bearer component-player-token
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '403'
+  - expression: res.body.error
+    operator: eq
+    value: forbidden
+  - expression: res.body.message
+    operator: eq
+    value: Access denied
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

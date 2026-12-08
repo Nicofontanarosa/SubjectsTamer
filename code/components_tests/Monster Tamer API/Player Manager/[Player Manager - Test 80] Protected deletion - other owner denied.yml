@@ -1,0 +1,32 @@
+info:
+  name: '[Player Manager - Test 80] Protected deletion - other owner denied'
+  type: http
+  seq: 80
+http:
+  method: DELETE
+  url: '{{playerManagerUrl}}/internal/players/{{player-second-id}}'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
+  - name: Authorization
+    value: Bearer component-player-token
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '403'
+  - expression: res.body.error
+    operator: eq
+    value: forbidden
+  - expression: res.body.message
+    operator: eq
+    value: Access denied
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

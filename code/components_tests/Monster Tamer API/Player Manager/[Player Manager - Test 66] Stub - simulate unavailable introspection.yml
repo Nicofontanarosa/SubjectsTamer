@@ -1,0 +1,22 @@
+info:
+  name: '[Player Manager - Test 66] Stub - simulate unavailable introspection'
+  type: http
+  seq: 66
+http:
+  method: POST
+  url: '{{playerStubUrl}}/__configure'
+  auth: inherit
+  body:
+    type: json
+    data: "{\n  \"operation\": \"introspect\",\n  \"status\": 503\n}"
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

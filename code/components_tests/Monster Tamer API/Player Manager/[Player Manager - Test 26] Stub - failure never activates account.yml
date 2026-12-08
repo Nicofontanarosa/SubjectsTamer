@@ -1,0 +1,45 @@
+info:
+  name: '[Player Manager - Test 26] Stub - failure never activates account'
+  type: http
+  seq: 26
+http:
+  method: GET
+  url: '{{playerStubUrl}}/__calls'
+  auth: inherit
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.initializeCount
+    operator: eq
+    value: '1'
+  - expression: res.body.identityCalls
+    operator: isEmpty
+  - expression: res.body.calls[0].method
+    operator: eq
+    value: POST
+  - expression: res.body.calls[0].status
+    operator: eq
+    value: '503'
+  - expression: res.body.calls[0].path
+    operator: eq
+    value: /internal/players/test-registration-failure/collection/initialize
+  - expression: res.body.events.length
+    operator: eq
+    value: '1'
+  - expression: res.body.events[0].operation
+    operator: eq
+    value: initialize
+  - expression: res.body.events[0].playerId
+    operator: eq
+    value: test-registration-failure
+  - expression: res.body.events[0].status
+    operator: eq
+    value: '503'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

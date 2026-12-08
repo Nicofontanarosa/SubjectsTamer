@@ -1,0 +1,26 @@
+info:
+  name: '[Player Manager - Test 64] Protected profile - other owner denied'
+  type: http
+  seq: 64
+http:
+  method: GET
+  url: '{{playerManagerUrl}}/players/{{player-second-id}}'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
+  - name: Authorization
+    value: Bearer component-player-token
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '403'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

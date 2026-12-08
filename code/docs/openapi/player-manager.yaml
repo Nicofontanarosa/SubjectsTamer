@@ -2,55 +2,11 @@ openapi: 3.1.0
 info:
   title: Player Manager API
   version: 1.0.0
-  description: Player profiles, password verification, account cleanup, and tutorial content. Login does not create a server-side session.
+  description: "Profile and application lifecycle saga. Identity, email, password and sessions belong to Authenticator. No direct access to other databases."
 servers:
   - url: https://player-manager:5005
 paths:
-  /players:
-    post:
-      summary: Register a player and initialize the collection
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, password, nickname]
-              properties:
-                email: { type: string, format: email }
-                password: { type: string, minLength: 10 }
-                nickname: { type: string, minLength: 1, maxLength: 32 }
-                avatar: { type: string, maxLength: 40, default: ranger }
-                bio: { type: string, maxLength: 500, default: "" }
-      responses:
-        "201": { description: Player profile created }
-        "400": { description: Invalid account details }
-        "409": { description: Email or nickname already used }
-        "500": { description: Account could not be created }
-        "502": { description: Starter collection initialization failed }
-  /auth/login:
-    post:
-      summary: Verify password and return the player profile
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, password]
-              properties:
-                email: { type: string, format: email }
-                password: { type: string }
-      responses:
-        "200": { description: Player profile }
-        "400": { description: Invalid request body }
-        "401": { description: Invalid credentials }
-  /auth/logout:
-    post:
-      summary: Acknowledge logout; no server session exists to invalidate
-      responses:
-        "204": { description: No content }
-  /players/{playerId}:
+  "/players/{playerId}":
     parameters:
       - name: playerId
         in: path
@@ -58,10 +14,34 @@ paths:
         schema: { type: string }
     get:
       responses:
-        "200": { description: Player profile }
+        "200":
+          description: Player profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player]
+                properties:
+                  player:
+                    type: object
+                    required: [playerId, nickname, avatar, bio, createdAt]
+                    properties:
+                      playerId: { type: string }
+                      nickname: { type: string }
+                      avatar: { type: string }
+                      bio: { type: string }
+                      createdAt: { type: string, format: date-time }
         "404": { description: Player not found }
+        "401": { description: Missing or invalid service credentials or session }
+        "403": { description: Service access or operation forbidden }
+        "503": { description: Introspection unavailable }
+        "500": { description: Profile could not be read }
+      security:
+        - serviceCaller: []
+          serviceToken: []
+          bearerAuth: []
     put:
-      summary: Update nickname, avatar, and biography
+      summary: "Update nickname, avatar, and biography"
       requestBody:
         required: true
         content:
@@ -74,23 +54,144 @@ paths:
                 avatar: { type: string, maxLength: 40 }
                 bio: { type: string, maxLength: 500 }
       responses:
-        "200": { description: Updated player profile }
+        "200":
+          description: Updated player profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player]
+                properties:
+                  player:
+                    type: object
+                    required: [playerId, nickname, avatar, bio, createdAt]
+                    properties:
+                      playerId: { type: string }
+                      nickname: { type: string }
+                      avatar: { type: string }
+                      bio: { type: string }
+                      createdAt: { type: string, format: date-time }
         "400": { description: Invalid profile }
         "404": { description: Player not found }
         "409": { description: Nickname already used }
         "500": { description: Profile could not be saved }
-    delete:
-      summary: Delete a player and coordinate game-data cleanup
-      responses:
-        "204": { description: Player and game data deleted }
-        "404": { description: Player not found }
-        "502": { description: Service cleanup incomplete }
+        "401": { description: Missing or invalid service credentials or session }
+        "403": { description: Service access or operation forbidden }
+        "503": { description: Introspection unavailable }
+      security:
+        - serviceCaller: []
+          serviceToken: []
+          bearerAuth: []
   /tutorial:
     get:
       responses:
         "200": { description: Static field guide }
         "500": { description: Tutorial file is unavailable }
+        "401": { description: Missing or invalid service credentials or session }
+        "403": { description: Service access or operation forbidden }
+        "503": { description: Introspection unavailable }
+      security:
+        - serviceCaller: []
+          serviceToken: []
+          bearerAuth: []
   /health:
     get:
       responses:
         "200": { description: Service health }
+      security: []
+  /internal/registration:
+    post:
+      summary: "Create or recover a player, initialize collection and activate identity"
+      description: Gateway supplies reserved playerId. Retry returns the stored profile without overwriting fields; failed initialization keeps account pending.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [playerId, nickname]
+              properties:
+                nickname: { type: string, minLength: 1, maxLength: 32 }
+                avatar: { type: string, maxLength: 40, default: ranger }
+                bio: { type: string, maxLength: 500, default: "" }
+                playerId: { type: string }
+      responses:
+        "201":
+          description: New profile and identity activated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player]
+                properties:
+                  player:
+                    type: object
+                    required: [playerId, nickname, avatar, bio, createdAt]
+                    properties:
+                      playerId: { type: string }
+                      nickname: { type: string }
+                      avatar: { type: string }
+                      bio: { type: string }
+                      createdAt: { type: string, format: date-time }
+        "400": { description: Invalid account details }
+        "409": { description: Nickname or identity state conflict }
+        "500": { description: Account could not be created }
+        "502": { description: Dependency failure; operation may be retried }
+        "401": { description: Missing or invalid service credentials }
+        "403": { description: Service access denied }
+        "200":
+          description: Existing profile recovered or already active
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player]
+                properties:
+                  player:
+                    type: object
+                    required: [playerId, nickname, avatar, bio, createdAt]
+                    properties:
+                      playerId: { type: string }
+                      nickname: { type: string }
+                      avatar: { type: string }
+                      bio: { type: string }
+                      createdAt: { type: string, format: date-time }
+        "404": { description: Reserved identity missing }
+  "/internal/players/{playerId}":
+    parameters:
+      - name: playerId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      summary: "Mark deleting, clean all game services, remove profile and credentials"
+      responses:
+        "204": { description: All data removal confirmed; idempotent for absent profile }
+        "502": { description: Service cleanup incomplete }
+        "401": { description: Missing or invalid service credentials or session }
+        "403": { description: Service access or operation forbidden }
+        "409": { description: Account state or concurrent operation conflict }
+        "503": { description: Introspection unavailable }
+        "400": { description: Invalid player identifier }
+        "500": { description: Profile could not be removed or account coordination failed }
+      security:
+        - serviceCaller: []
+          serviceToken: []
+          bearerAuth: []
+components:
+  securitySchemes:
+    serviceCaller:
+      type: apiKey
+      in: header
+      name: X-Service-Caller
+    serviceToken:
+      type: apiKey
+      in: header
+      name: X-Service-Token
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - serviceCaller: []
+    serviceToken: []

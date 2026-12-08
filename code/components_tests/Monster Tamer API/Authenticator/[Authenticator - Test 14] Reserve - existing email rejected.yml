@@ -1,0 +1,33 @@
+info:
+  name: '[Authenticator - Test 14] Reserve - existing email rejected'
+  type: http
+  seq: 14
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/internal/credentials'
+  body:
+    type: json
+    data: "{\n  \"email\": \"{{player-test-email}}\",\n  \"password\": \"{{player-test-password}}\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '409'
+  - expression: res.body.error
+    operator: eq
+    value: account_exists
+  - expression: res.body.message
+    operator: eq
+    value: Email is already in use or registration is unavailable
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

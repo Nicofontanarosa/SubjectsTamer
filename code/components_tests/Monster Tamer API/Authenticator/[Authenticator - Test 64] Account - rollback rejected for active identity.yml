@@ -1,0 +1,30 @@
+info:
+  name: '[Authenticator - Test 64] Account - rollback rejected for active identity'
+  type: http
+  seq: 64
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/internal/credentials/{{test-player-Id}}/begin-rollback'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: player_manager
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '409'
+  - expression: res.body.error
+    operator: eq
+    value: account_state
+  - expression: res.body.message
+    operator: eq
+    value: Account is not in the required state
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,8 @@
+secrets/
+secrets-test/
+.env
+.env.local
+.git/
+**/__pycache__/
+**/.pytest_cache/
+*.zip

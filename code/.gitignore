@@ -1,0 +1,7 @@
+secrets/
+secrets-test/
+__pycache__/
+.pytest_cache/
+*.sqlite*
+.env.local
+.env

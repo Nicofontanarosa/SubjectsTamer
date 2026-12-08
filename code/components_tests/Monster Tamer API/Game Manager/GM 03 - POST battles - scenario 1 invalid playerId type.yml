@@ -16,6 +16,11 @@ http:
         "playerId": 123
       }
   auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
 
 runtime:
   assertions:

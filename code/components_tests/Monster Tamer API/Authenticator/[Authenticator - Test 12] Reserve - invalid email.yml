@@ -1,0 +1,33 @@
+info:
+  name: '[Authenticator - Test 12] Reserve - invalid email'
+  type: http
+  seq: 12
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/internal/credentials'
+  body:
+    type: json
+    data: "{\n  \"email\": \"invalid\",\n  \"password\": \"{{player-test-password}}\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '400'
+  - expression: res.body.error
+    operator: eq
+    value: invalid_email
+  - expression: res.body.message
+    operator: eq
+    value: Enter a valid email address
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

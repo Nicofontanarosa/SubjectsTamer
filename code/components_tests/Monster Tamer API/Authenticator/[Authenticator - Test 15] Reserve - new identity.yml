@@ -1,0 +1,35 @@
+info:
+  name: '[Authenticator - Test 15] Reserve - new identity'
+  type: http
+  seq: 15
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/internal/credentials'
+  body:
+    type: json
+    data: "{\n  \"email\": \"new.auth@example.com\",\n  \"password\": \"{{player-test-password}}\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '201'
+  - expression: res.body.playerId
+    operator: isNotEmpty
+  - expression: res.body.email
+    operator: eq
+    value: new.auth@example.com
+  scripts:
+  - type: after-response
+    code: bru.setVar("pendingId", res.body.playerId);
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

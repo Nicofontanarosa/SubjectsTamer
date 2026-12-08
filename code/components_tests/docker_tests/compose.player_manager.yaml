@@ -7,10 +7,12 @@ services:
       dockerfile: player_manager/Dockerfile
     environment:
       DATA_DIR: /data
+      AUTHENTICATOR_URL: https://dependencies:5005
       COLLECTOR_URL: https://dependencies:5005
       ENCOUNTER_URL: https://dependencies:5005
       GAME_MANAGER_URL: https://dependencies:5005
       CA_BUNDLE: /run/secrets/ca
+      SERVICE_AUTH_TEST_MODE: "1"
     group_add:
       - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
     secrets:

@@ -20,7 +20,7 @@ class Database:
         # apre il file sqlite, creandolo se ancora non esiste.
         # timeout=10 indica quanto aspettare per ottenere un lock sul database.
         self.connection = sqlite3.connect(path, timeout=10)
-        self.connection.row_factory = sqlite3.Row  # permette row["email"] invece di row[1].
+        self.connection.row_factory = sqlite3.Row  # permette row["player_id"] invece di row[1].
         self.connection.execute("PRAGMA foreign_keys = ON")
         return self
 
@@ -77,11 +77,11 @@ class Database:
             db.execute("""
                 CREATE TABLE IF NOT EXISTS players (
                     player_id TEXT PRIMARY KEY,
-                    email TEXT NOT NULL UNIQUE,
-                    password_hash TEXT NOT NULL,
                     nickname TEXT NOT NULL UNIQUE,
                     avatar TEXT NOT NULL,
                     bio TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 )
             """)
+            if any(row["name"] in ("email", "password_hash") for row in db.fetch_all("PRAGMA table_info(players)")):
+                raise RuntimeError("Legacy database: run the offline credential migration before starting")

@@ -11,7 +11,10 @@ from common.game import (
 )
 from common.storage import connect
 
+from common.service_auth import protect
+
 app = Flask(__name__)
+protect(app, "encounter")
 app.logger.setLevel(logging.INFO)
 CATALOG, MONSTERS = load_catalog()
 

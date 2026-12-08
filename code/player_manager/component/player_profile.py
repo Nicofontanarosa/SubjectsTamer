@@ -10,6 +10,7 @@ else:
     from ..database import Database
 
 from .exceptions import ConflictError, DependencyError, NotFoundError, StorageError, ValidationError
+from .lifecycle import account_lock, auth_request
 from .services import COLLECTOR_URL, ENCOUNTER_URL, GAME_MANAGER_URL, internal_request
 
 logger = logging.getLogger(__name__)
@@ -17,8 +18,11 @@ logger = logging.getLogger(__name__)
 
 # il parametro player_id è già stato estratto dall'URL da app.py.
 def get_player(player_id):
-    with Database() as db:
-        row = db.fetch_one("SELECT * FROM players WHERE player_id = ?", (player_id,))
+    try:
+        with Database() as db:
+            row = db.fetch_one("SELECT * FROM players WHERE player_id = ?", (player_id,))
+    except Database.Error as exc:
+        raise StorageError("storage_error", "The profile could not be read") from exc
     if row is None:
         raise NotFoundError("not_found", "Player not found")
     # restituiamo un dizionario; la scelta dei campi da mostrare spetta ad app.py.
@@ -42,6 +46,12 @@ def update_player(player_id, body):
         or len(bio) > 500
     ):
         raise ValidationError("invalid_profile", "Profile details are invalid")
+
+    try:
+        for value in (nickname, avatar, bio):
+            value.encode("utf-8")
+    except UnicodeError as exc:
+        raise ValidationError("invalid_profile", "Profile details are invalid") from exc
 
     # update e select usano la stessa transazione: commit solo quando entrambe riescono.
     try:
@@ -67,21 +77,41 @@ def update_player(player_id, body):
 
 # per eliminare un player vanno rimossi anche i suoi dati negli altri microservizi.
 def delete_player(player_id):
-    # select 1 è sufficiente: ci serve soltanto sapere se l'id esiste.
-    with Database() as db:
-        existing = db.fetch_one("SELECT 1 FROM players WHERE player_id = ?", (player_id,))
-    if existing is None:
-        raise NotFoundError("not_found", "Player not found")
+    with account_lock(player_id):
+        # blocchiamo le normali richieste prima di rimuovere i dati applicativi.
+        try:
+            auth_request("POST", player_id, "begin-deletion")
+        except NotFoundError:
+            # il gateway ha già autenticato il retry: se l'identità è stata rimossa,
+            # ripetere la pulizia è ancora sicuro (gli id non vengono riutilizzati).
+            pass
+        cleanup_player(player_id)
+        auth_request("DELETE", player_id)
 
+
+def abort_registration(player_id):
+    # operazione amministrativa esplicita, non una compensazione cieca dopo timeout.
+    with account_lock(player_id):
+        finish_rollback(player_id)
+
+
+def finish_rollback(player_id):
+    # chiamata con il lock dell'account già acquisito.
+    auth_request("POST", player_id, "begin-rollback")
+    cleanup_player(player_id)
+    auth_request("DELETE", player_id)
+
+
+def cleanup_player(player_id):
     failures = []
-    for service_url, path in (
-        (COLLECTOR_URL, f"/internal/players/{player_id}/collection"),
-        (ENCOUNTER_URL, f"/internal/players/{player_id}/encounters"),
-        (GAME_MANAGER_URL, f"/internal/players/{player_id}/battles"),
+    for target, service_url, path in (
+        ("game_manager", GAME_MANAGER_URL, f"/internal/players/{player_id}/battles"),
+        ("encounter", ENCOUNTER_URL, f"/internal/players/{player_id}/encounters"),
+        ("collector", COLLECTOR_URL, f"/internal/players/{player_id}/collection"),
     ):
         try:
             # i DELETE vengono inviati direttamente ai servizi, non al nostro database.
-            response = internal_request("DELETE", f"{service_url}{path}")
+            response = internal_request(target, "DELETE", f"{service_url}{path}")
             # anche 404 è accettato: significa che lì i dati erano già assenti.
             if response.status_code not in (200, 204, 404):
                 logger.error("Account cleanup failed for %s: %s", service_url, response.status_code)
@@ -100,6 +130,9 @@ def delete_player(player_id):
         )
 
     # tutti i servizi hanno confermato: ora possiamo eliminare il player locale.
-    with Database() as db:
-        db.execute("DELETE FROM players WHERE player_id = ?", (player_id,))
+    try:
+        with Database() as db:
+            db.execute("DELETE FROM players WHERE player_id = ?", (player_id,))
+    except Database.Error as exc:
+        raise StorageError("storage_error", "The profile could not be removed") from exc
     # non prepariamo la risposta http: app.py restituirà 204 senza contenuto.

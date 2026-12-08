@@ -1,43 +1,45 @@
-# Docker Compose file for the project, 5 services, 1 published port, 3 volumes, 1 network
+# Six backend services; only gateway publishes an API port.
 name: grasp
-
-x-healthcheck: &https-healthcheck
+x-healthcheck: &id001
   test:
-    - CMD
-    - python
-    - -c
-    - "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', timeout=3, context=ssl.create_default_context(cafile='/run/secrets/ca'))"
+  - CMD
+  - python
+  - -c
+  - import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health',
+    timeout=3, context=ssl.create_default_context(cafile='/run/secrets/ca'))
   interval: 10s
   timeout: 5s
   retries: 12
   start_period: 15s
-
 services:
   gateway:
-  # Instead of using build: ./gateway, specify the build context and Dockerfile separately.
     build:
       context: .
       dockerfile: gateway/Dockerfile
     ports:
-      - "127.0.0.1:5000:5005"
+    - 127.0.0.1:5000:5005
     environment:
       PLAYER_MANAGER_URL: https://player-manager:5005
       COLLECTOR_URL: https://collector:5005
       GAME_MANAGER_URL: https://game-manager:5005
       ENCOUNTER_URL: https://encounter:5005
-      # Gateway configuration variable listing the frontend origins allowed to make browser requests.
       CORS_ORIGINS: https://localhost:8000,https://127.0.0.1:8000
       CA_BUNDLE: /run/secrets/ca
+      AUTHENTICATOR_URL: https://authenticator:5005
     group_add:
-      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    - ${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}
     secrets:
-      - ca
-      - source: gateway_cert
-        target: cert
-      - source: gateway_key
-        target: key
+    - ca
+    - source: gateway_cert
+      target: cert
+    - source: gateway_key
+      target: key
+    - svc_gateway_authenticator
+    - svc_gateway_player_manager
+    - svc_gateway_collector
+    - svc_gateway_game_manager
+    - svc_gateway_encounter
     depends_on:
-    # service_healthy means the dependency must pass its health check.
       player-manager:
         condition: service_healthy
       collector:
@@ -46,36 +48,41 @@ services:
         condition: service_healthy
       encounter:
         condition: service_healthy
-    healthcheck: *https-healthcheck
-
+      authenticator:
+        condition: service_healthy
+    healthcheck: *id001
   player-manager:
     build:
       context: .
       dockerfile: player_manager/Dockerfile
     environment:
       DATA_DIR: /data
+      AUTHENTICATOR_URL: https://authenticator:5005
       COLLECTOR_URL: https://collector:5005
       ENCOUNTER_URL: https://encounter:5005
       GAME_MANAGER_URL: https://game-manager:5005
       CA_BUNDLE: /run/secrets/ca
     group_add:
-      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    - ${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}
     secrets:
-      - ca
-      - source: player_manager_cert
-        target: cert
-      - source: player_manager_key
-        target: key
-    # Mount a volume for player data so it persists when the container is recreated.
+    - ca
+    - source: player_manager_cert
+      target: cert
+    - source: player_manager_key
+      target: key
+    - svc_gateway_player_manager
+    - svc_player_manager_authenticator
+    - svc_player_manager_collector
+    - svc_player_manager_encounter
+    - svc_player_manager_game_manager
     volumes:
-      - player-data:/data
+    - player-data:/data
     depends_on:
       collector:
         condition: service_healthy
       encounter:
         condition: service_healthy
-    healthcheck: *https-healthcheck
-
+    healthcheck: *id001
   collector:
     build:
       context: .
@@ -83,17 +90,20 @@ services:
     environment:
       DATA_DIR: /data
     group_add:
-      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    - ${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}
     secrets:
-      - ca
-      - source: collector_cert
-        target: cert
-      - source: collector_key
-        target: key
+    - ca
+    - source: collector_cert
+      target: cert
+    - source: collector_key
+      target: key
+    - svc_gateway_collector
+    - svc_collector_authenticator
+    - svc_player_manager_collector
+    - svc_game_manager_collector
     volumes:
-      - collector-data:/data
-    healthcheck: *https-healthcheck
-
+    - collector-data:/data
+    healthcheck: *id001
   game-manager:
     build:
       context: .
@@ -102,27 +112,30 @@ services:
       COLLECTOR_URL: https://collector:5005
       ENCOUNTER_URL: https://encounter:5005
       CA_BUNDLE: /run/secrets/ca
-      # If there are no moves for 30 minutes, the Game Manager considers the battle expired and clears its temporary in-memory state.
       BATTLE_TTL_MINUTES: 30
       DATA_DIR: /data
       RECONCILIATION_INTERVAL_SECONDS: 300
     group_add:
-      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    - ${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}
     secrets:
-      - ca
-      - source: game_manager_cert
-        target: cert
-      - source: game_manager_key
-        target: key
+    - ca
+    - source: game_manager_cert
+      target: cert
+    - source: game_manager_key
+      target: key
+    - svc_gateway_game_manager
+    - svc_game_manager_authenticator
+    - svc_player_manager_game_manager
+    - svc_game_manager_collector
+    - svc_game_manager_encounter
     volumes:
-      - game-manager-data:/data
+    - game-manager-data:/data
     depends_on:
       collector:
         condition: service_healthy
       encounter:
         condition: service_healthy
-    healthcheck: *https-healthcheck
-
+    healthcheck: *id001
   encounter:
     build:
       context: .
@@ -130,17 +143,45 @@ services:
     environment:
       DATA_DIR: /data
     group_add:
-      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
+    - ${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}
     secrets:
-      - ca
-      - source: encounter_cert
-        target: cert
-      - source: encounter_key
-        target: key
+    - ca
+    - source: encounter_cert
+      target: cert
+    - source: encounter_key
+      target: key
+    - svc_gateway_encounter
+    - svc_encounter_authenticator
+    - svc_player_manager_encounter
+    - svc_game_manager_encounter
     volumes:
-      - encounter-data:/data
-    healthcheck: *https-healthcheck
-
+    - encounter-data:/data
+    healthcheck: *id001
+  authenticator:
+    build:
+      context: .
+      dockerfile: authenticator/Dockerfile
+    environment:
+      AUTH_DATA_DIR: /data
+      CA_BUNDLE: /run/secrets/ca
+    group_add:
+    - ${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}
+    secrets:
+    - ca
+    - source: authenticator_cert
+      target: cert
+    - source: authenticator_key
+      target: key
+    - jwt_private
+    - jwt_public
+    - svc_gateway_authenticator
+    - svc_player_manager_authenticator
+    - svc_collector_authenticator
+    - svc_encounter_authenticator
+    - svc_game_manager_authenticator
+    volumes:
+    - auth-data:/data
+    healthcheck: *id001
 secrets:
   ca:
     file: ./secrets/ca-bundle.pem
@@ -164,8 +205,42 @@ secrets:
     file: ./secrets/encounter.crt
   encounter_key:
     file: ./secrets/encounter.key
-
-# Volumes are defined here so their data persists when containers are recreated.
+  authenticator_cert:
+    file: ./secrets/authenticator.crt
+  authenticator_key:
+    file: ./secrets/authenticator.key
+  jwt_private:
+    file: ./secrets/jwt_private.pem
+  jwt_public:
+    file: ./secrets/jwt_public.pem
+  svc_gateway_authenticator:
+    file: ./secrets/svc_gateway_authenticator
+  svc_gateway_player_manager:
+    file: ./secrets/svc_gateway_player_manager
+  svc_gateway_collector:
+    file: ./secrets/svc_gateway_collector
+  svc_gateway_game_manager:
+    file: ./secrets/svc_gateway_game_manager
+  svc_gateway_encounter:
+    file: ./secrets/svc_gateway_encounter
+  svc_player_manager_authenticator:
+    file: ./secrets/svc_player_manager_authenticator
+  svc_collector_authenticator:
+    file: ./secrets/svc_collector_authenticator
+  svc_encounter_authenticator:
+    file: ./secrets/svc_encounter_authenticator
+  svc_game_manager_authenticator:
+    file: ./secrets/svc_game_manager_authenticator
+  svc_player_manager_collector:
+    file: ./secrets/svc_player_manager_collector
+  svc_player_manager_encounter:
+    file: ./secrets/svc_player_manager_encounter
+  svc_player_manager_game_manager:
+    file: ./secrets/svc_player_manager_game_manager
+  svc_game_manager_collector:
+    file: ./secrets/svc_game_manager_collector
+  svc_game_manager_encounter:
+    file: ./secrets/svc_game_manager_encounter
 volumes:
   player-data:
     name: code_player-data
@@ -175,3 +250,5 @@ volumes:
     name: code_encounter-data
   game-manager-data:
     name: code_game-manager-data
+  auth-data:
+    name: code_auth-data

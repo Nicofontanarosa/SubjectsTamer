@@ -1,0 +1,28 @@
+info:
+  name: '[Player Manager - Test 21] Stub - completed registration not repeated'
+  type: http
+  seq: 21
+http:
+  method: GET
+  url: '{{playerStubUrl}}/__calls'
+  auth: inherit
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.initializeCount
+    operator: eq
+    value: '0'
+  - expression: res.body.count
+    operator: eq
+    value: '0'
+  - expression: res.body.events.length
+    operator: eq
+    value: '0'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

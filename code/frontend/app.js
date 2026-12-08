@@ -1,5 +1,8 @@
 const API_BASE = (window.MONSTER_TAMER_API || "https://localhost:5000").replace(/\/+$/, "");
 localStorage.removeItem("monsterTamerToken");
+localStorage.removeItem("monsterTamerPlayer");
+let accessToken = null;
+let sessionVersion = 0;
 const app = document.getElementById("app");
 const toastElement = document.getElementById("toast");
 const detailDialog = document.getElementById("detail-dialog");
@@ -27,6 +30,12 @@ const state = {
   justRegistered: false,
 };
 
+class StaleSessionError extends Error {}
+
+function checkSession(version) {
+  if (version !== sessionVersion) throw new StaleSessionError();
+}
+
 class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -50,6 +59,9 @@ function avatarMark(value) {
 
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
+  const tokenAtRequest = accessToken;
+  const versionAtRequest = sessionVersion;
+  if (tokenAtRequest) headers.set("Authorization", `Bearer ${tokenAtRequest}`);
   if (options.body !== undefined) headers.set("Content-Type", "application/json");
   let response;
   try {
@@ -61,9 +73,15 @@ async function api(path, options = {}) {
       keepalive: Boolean(options.keepalive),
     });
   } catch {
+    checkSession(versionAtRequest);
     throw new ApiError(`The academy gateway at ${API_BASE} could not be reached. Start the backend and try again.`, 0);
   }
-  if (options.raw && response.ok) return response.blob();
+  checkSession(versionAtRequest);
+  if (options.raw && response.ok) {
+    const blob = await response.blob();
+    checkSession(versionAtRequest);
+    return blob;
+  }
   if (response.status === 204) return null;
   let payload = {};
   try {
@@ -71,7 +89,13 @@ async function api(path, options = {}) {
   } catch {
     payload = {};
   }
+  checkSession(versionAtRequest);
   if (!response.ok) {
+    if (response.status === 401 && tokenAtRequest && tokenAtRequest === accessToken) {
+      clearSession();
+      authScreen("login", "Your session has ended. Sign in to continue.");
+      throw new StaleSessionError();
+    }
     throw new ApiError(payload.message || `The request failed (${response.status}).`, response.status);
   }
   return payload;
@@ -110,7 +134,7 @@ function authScreen(mode = "login", message = "") {
           <div class="form-error" aria-live="polite">${escapeHtml(message)}</div>
           ${registering ? `<div class="field"><label for="nickname">Tamer name</label><input id="nickname" name="nickname" autocomplete="nickname" maxlength="32" required placeholder="e.g. Rowan of the Vale"></div>` : ""}
           <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></div>
-          <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="${registering ? "new-password" : "current-password"}" minlength="${registering ? "10" : "1"}" required placeholder="${registering ? "At least 10 characters" : "Your password"}"></div>
+          <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="${registering ? "new-password" : "current-password"}" minlength="${registering ? "10" : "1"}" ${registering ? 'maxlength="128"' : ""} required placeholder="${registering ? "At least 10 characters" : "Your password"}"></div>
           <button class="button primary full" type="submit">${registering ? "Create account" : "Sign in"} <span aria-hidden="true">✦</span></button>
           <div class="auth-switch">${registering ? "Already sworn to the academy?" : "New user?"}
             <button type="button" class="text-button" data-action="auth-switch">${registering ? "Sign in" : "Create an account"}</button>
@@ -372,24 +396,30 @@ function render() {
 
 async function getImageUrl(monsterId) {
   if (!imageCache.has(monsterId)) {
-    imageCache.set(
-      monsterId,
-      api(`/monsters/${encodeURIComponent(monsterId)}/image`, { raw: true })
-        .then((blob) => URL.createObjectURL(blob))
-        .catch((error) => {
-          imageCache.delete(monsterId);
-          throw error;
-        }),
-    );
+    const version = sessionVersion;
+    const pending = api(`/monsters/${encodeURIComponent(monsterId)}/image`, { raw: true })
+      .then((blob) => {
+        checkSession(version);
+        return URL.createObjectURL(blob);
+      })
+      .catch((error) => {
+        if (imageCache.get(monsterId) === pending) imageCache.delete(monsterId);
+        throw error;
+      });
+    imageCache.set(monsterId, pending);
   }
   return imageCache.get(monsterId);
 }
 
 function hydrateImages(root) {
   root.querySelectorAll("img[data-art]").forEach(async (image) => {
+    const version = sessionVersion;
     try {
-      image.src = await getImageUrl(image.dataset.art);
+      const imageUrl = await getImageUrl(image.dataset.art);
+      checkSession(version);
+      image.src = imageUrl;
     } catch (error) {
+      if (error instanceof StaleSessionError || version !== sessionVersion) return;
       image.alt = `${image.alt} (unavailable)`;
       if (error.status !== 401) notify(error.message, "error");
     }
@@ -397,6 +427,7 @@ function hydrateImages(root) {
 }
 
 async function refreshGameData() {
+  const version = sessionVersion;
   const [profile, collection, catalog, history, tutorial] = await Promise.all([
     api(`/players/${encodeURIComponent(state.player.playerId)}`),
     api(`/players/${encodeURIComponent(state.player.playerId)}/collection`),
@@ -404,6 +435,7 @@ async function refreshGameData() {
     api(`/players/${encodeURIComponent(state.player.playerId)}/encounters?limit=100`),
     api("/tutorial"),
   ]);
+  checkSession(version);
   state.player = profile.player;
   state.collection = collection.monsters;
   state.teamIds = collection.team;
@@ -413,16 +445,16 @@ async function refreshGameData() {
 }
 
 async function enterGame() {
+  const version = sessionVersion;
   showLoading("The halls remember you…");
   try {
-    const storedPlayer = localStorage.getItem("monsterTamerPlayer");
-    state.player = storedPlayer ? JSON.parse(storedPlayer) : null;
-    if (!state.player?.playerId) {
+    if (!accessToken || !state.player?.playerId) {
+      clearSession();
       authScreen("login");
       return;
     }
     await refreshGameData();
-    localStorage.setItem("monsterTamerPlayer", JSON.stringify(state.player));
+    checkSession(version);
     state.page = "hall";
     render();
     if (state.justRegistered) {
@@ -430,12 +462,11 @@ async function enterGame() {
       starterReveal();
     }
   } catch (error) {
-    if (error.status === 404) {
-      localStorage.removeItem("monsterTamerPlayer");
-      authScreen("login", "Your session has ended. Sign in to continue.");
-    } else {
-      authScreen("login", error.message);
-    }
+    if (error instanceof StaleSessionError || version !== sessionVersion) return;
+    // Do not retain a session in memory if the initial game data cannot be loaded.
+    const message = error.status === 404 ? "Your session has ended. Sign in to continue." : error.message;
+    clearSession();
+    authScreen("login", message);
   }
 }
 
@@ -446,55 +477,73 @@ function openPage(page) {
 }
 
 async function submitAuth(form) {
+  const version = sessionVersion;
   const mode = form.dataset.form;
   const data = Object.fromEntries(new FormData(form).entries());
   const button = form.querySelector('button[type="submit"]');
   const errorSlot = form.querySelector(".form-error");
+  if (button.disabled) return;
+  const switchButton = form.querySelector('[data-action="auth-switch"]');
   button.disabled = true;
+  switchButton.disabled = true;
   errorSlot.textContent = "";
   try {
     const response = mode === "register"
       ? await api("/players", { method: "POST", body: { ...data, bio: "" } })
       : await api("/auth/login", { method: "POST", body: data });
+    checkSession(version);
+    if (typeof response.access_token !== "string" || !response.access_token || !response.player?.playerId) {
+      throw new ApiError("Invalid authentication response.", 502);
+    }
+    sessionVersion += 1;
+    accessToken = response.access_token;
     state.player = response.player;
     state.justRegistered = mode === "register";
-    localStorage.setItem("monsterTamerPlayer", JSON.stringify(state.player));
     await enterGame();
   } catch (error) {
+    if (error instanceof StaleSessionError || version !== sessionVersion) return;
     errorSlot.textContent = error.message;
     button.disabled = false;
+    switchButton.disabled = false;
   }
 }
 
 async function saveTeam() {
+  const version = sessionVersion;
   if (state.selectedTeam.size !== 3) {
     notify("Choose exactly three companions.", "error");
     return;
   }
+  const selectedTeam = [...state.selectedTeam];
   try {
     await api(`/players/${encodeURIComponent(state.player.playerId)}/team`, {
       method: "PUT",
-      body: { monsterIds: [...state.selectedTeam] },
+      body: { monsterIds: selectedTeam },
     });
-    state.teamIds = [...state.selectedTeam];
+    checkSession(version);
+    state.teamIds = selectedTeam;
     notify("Your team is ready.");
     openPage("collection");
   } catch (error) {
+    if (error instanceof StaleSessionError || version !== sessionVersion) return;
     notify(error.message, "error");
   }
 }
 
 async function startBattle() {
+  const version = sessionVersion;
   try {
     const battle = await api("/battles", {
       method: "POST",
       body: { playerId: state.player.playerId },
     });
+    checkSession(version);
     state.battle = battle;
     state.page = "battle";
     render();
     notify(battle.initiative === "player" ? "The coin favors you. Strike first." : "The boss won initiative.");
   } catch (error) {
+    if (error instanceof StaleSessionError || version !== sessionVersion) return;
     if (error.status === 409 && error.message.includes("active")) {
       notify(error.message, "error");
       return;
@@ -504,18 +553,23 @@ async function startBattle() {
 }
 
 async function attack(monsterId, button) {
+  const version = sessionVersion;
   button.disabled = true;
   button.textContent = "Resolving…";
   try {
-    state.battle = await api(`/battles/${encodeURIComponent(state.battle.battleId)}/actions`, {
+    const battle = await api(`/battles/${encodeURIComponent(state.battle.battleId)}/actions`, {
       method: "POST",
       body: { actionType: "attack", moveId: monsterId, playerId: state.player.playerId },
     });
+    checkSession(version);
+    state.battle = battle;
     if (state.battle.finalized) await refreshGameData();
+    checkSession(version);
     render();
     if (state.battle.status === "won") notify(`${state.battle.boss.name} joined your collection.`);
     if (state.battle.status === "lost") notify("The encounter is over. Your team is restored.");
   } catch (error) {
+    if (error instanceof StaleSessionError || version !== sessionVersion) return;
     button.disabled = false;
     button.textContent = "Strike";
     notify(error.message, "error");
@@ -523,15 +577,20 @@ async function attack(monsterId, button) {
 }
 
 async function abandonBattle() {
+  const version = sessionVersion;
   if (!window.confirm("Withdraw from this encounter? It will be recorded as a defeat.")) return;
   try {
-    state.battle = await api(`/battles/${encodeURIComponent(state.battle.battleId)}/actions`, {
+    const battle = await api(`/battles/${encodeURIComponent(state.battle.battleId)}/actions`, {
       method: "POST",
       body: { actionType: "abandon", playerId: state.player.playerId },
     });
+    checkSession(version);
+    state.battle = battle;
     await refreshGameData();
+    checkSession(version);
     render();
   } catch (error) {
+    if (error instanceof StaleSessionError || version !== sessionVersion) return;
     notify(error.message, "error");
   }
 }
@@ -596,8 +655,13 @@ function openHistoryDetails(battleId) {
 }
 
 async function openGuide() {
+  const version = sessionVersion;
   try {
-    if (!state.tutorial) state.tutorial = await api("/tutorial");
+    if (!state.tutorial) {
+      const tutorial = await api("/tutorial");
+      checkSession(version);
+      state.tutorial = tutorial;
+    }
     guideDialog.innerHTML = `
       <button class="dialog-close" data-action="close-guide" aria-label="Close field guide" type="button">×</button>
       <div class="eyebrow">A tamer's field guide</div><h2>${escapeHtml(state.tutorial.title)}</h2>
@@ -605,38 +669,46 @@ async function openGuide() {
       <button class="button primary" data-action="close-guide" type="button">Understood</button>`;
     guideDialog.showModal();
   } catch (error) {
+    if (error instanceof StaleSessionError || version !== sessionVersion) return;
     notify(error.message, "error");
   }
 }
 
 async function updateProfile(form) {
+  const version = sessionVersion;
   const data = Object.fromEntries(new FormData(form).entries());
   try {
     const response = await api(`/players/${encodeURIComponent(state.player.playerId)}`, {
       method: "PUT",
       body: data,
     });
+    checkSession(version);
     state.player = response.player;
-    localStorage.setItem("monsterTamerPlayer", JSON.stringify(state.player));
     render();
     notify("Your profile has been inscribed.");
   } catch (error) {
+    if (error instanceof StaleSessionError || version !== sessionVersion) return;
     notify(error.message, "error");
   }
 }
 
 async function deleteAccount() {
+  const version = sessionVersion;
   if (!window.confirm("Delete your account, collection, and encounter chronicle? This cannot be undone.")) return;
   try {
     await api(`/players/${encodeURIComponent(state.player.playerId)}`, { method: "DELETE" });
+    checkSession(version);
     clearSession();
     authScreen("register", "Your account and game records have been removed.");
   } catch (error) {
+    if (error instanceof StaleSessionError || version !== sessionVersion) return;
     notify(error.message, "error");
   }
 }
 
 function clearSession() {
+  sessionVersion += 1;
+  accessToken = null;
   localStorage.removeItem("monsterTamerPlayer");
   for (const urlPromise of imageCache.values()) {
     urlPromise.then((url) => URL.revokeObjectURL(url)).catch(() => {});
@@ -645,14 +717,35 @@ function clearSession() {
   state.player = null;
   state.collection = [];
   state.teamIds = [];
+  state.selectedTeam = new Set();
   state.catalog = [];
   state.history = [];
+  state.tutorial = null;
+  state.page = "hall";
+  state.filter = "all";
+  state.department = "all";
   state.battle = null;
+  state.justRegistered = false;
+  for (const dialog of [detailDialog, guideDialog]) {
+    if (dialog.open) dialog.close();
+    dialog.innerHTML = "";
+  }
+  window.clearTimeout(notify.timeout);
+  toastElement.textContent = "";
+  toastElement.className = "toast";
 }
 
 async function logout() {
-  clearSession();
-  authScreen("login");
+  const version = sessionVersion;
+  try {
+    await api("/auth/logout", { method: "POST" });
+    checkSession(version);
+    clearSession();
+    authScreen("login");
+  } catch (error) {
+    if (error instanceof StaleSessionError || version !== sessionVersion) return;
+    if (error.status !== 401) notify("Logout could not be confirmed. Retry.", "error");
+  }
 }
 
 function starterReveal() {
@@ -778,8 +871,4 @@ window.addEventListener("pagehide", () => {
   }
 });
 
-if (localStorage.getItem("monsterTamerPlayer")) {
-  enterGame();
-} else {
-  authScreen("login");
-}
+authScreen("login");

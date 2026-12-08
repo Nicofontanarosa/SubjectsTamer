@@ -1,0 +1,40 @@
+info:
+  name: '[Authenticator - Test 32] Introspect - deletion retry allowed'
+  type: http
+  seq: 32
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/introspect'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+  body:
+    type: form-urlencoded
+    data:
+    - name: token
+      value: '{{newToken}}'
+    - name: operation
+      value: delete_account
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.active
+    operator: eq
+    value: 'true'
+  - expression: res.body.sub
+    operator: eq
+    value: '{{pendingId}}'
+  - expression: res.body.roles[0]
+    operator: eq
+    value: player
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

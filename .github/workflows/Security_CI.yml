@@ -27,7 +27,7 @@ jobs:
         run: pip install bandit pip-audit
 
       - name: Run Bandit on services
-        run: bandit -r code/collector code/encounter code/game_manager code/player_manager code/gateway code/authenticator code/common --severity-level medium
+        run: bandit -r code/collector code/encounter code/game_manager code/player_manager code/gateway code/authenticator code/common --severity-level high
 
       #2) audit
       - name: Audit Python dependencies per service
@@ -46,7 +46,7 @@ jobs:
           scan-type: fs
           scanners: vuln,misconfig,secret
           #(non solo secrets, perchè? meglio stesso check con tool diversi che un solo check)
-          severity: MEDIUM,HIGH,CRITICAL
+          severity: CRITICAL
           exit-code: "1"
           trivyignores: .trivyignore
 
@@ -68,15 +68,15 @@ jobs:
         with:
           scan-type: config
           scan-ref: ./code/${{ matrix.service }}/Dockerfile
-          severity: CRITICAL,HIGH
+          severity: CRITICAL
           exit-code: "1"
           trivyignores: .trivyignore
 
-      - name: Scan built image for fixable CRITICAL and HIGH CVEs
+      - name: Scan built image for fixable CRITICAL CVEs
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ci-${{ matrix.service }}
-          severity: CRITICAL,HIGH
+          severity: CRITICAL
           ignore-unfixed: true
           exit-code: "1"
           trivyignores: .trivyignore

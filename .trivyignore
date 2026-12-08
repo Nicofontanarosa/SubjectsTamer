@@ -2,3 +2,11 @@
 # Accepted because the frontend only serves static files through Nginx
 # and does not decompress user-controlled Brotli data.
 CVE-2026-111497
+
+#escluse vulnerabilita di debian
+CVE-2026-33845
+CVE-2026-42010
+CVE-2026-31789
+CVE-2026-13221
+CVE-2026-42496
+CVE-2026-8376

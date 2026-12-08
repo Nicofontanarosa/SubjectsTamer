@@ -1,0 +1,36 @@
+info:
+  name: '[Player Manager - Test 8] Get player - update persisted'
+  type: http
+  seq: 8
+http:
+  method: GET
+  url: '{{playerManagerUrl}}/players/{{test-player-Id}}'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.player.playerId
+    operator: eq
+    value: '{{test-player-Id}}'
+  - expression: res.body.player.nickname
+    operator: eq
+    value: UpdatedPlayer
+  - expression: res.body.player.avatar
+    operator: eq
+    value: mage
+  - expression: res.body.player.bio
+    operator: eq
+    value: Profile changed by Bruno
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

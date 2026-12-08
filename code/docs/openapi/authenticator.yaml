@@ -1,0 +1,284 @@
+openapi: 3.1.0
+info:
+  title: Authenticator API
+  version: 1.0.0
+  description: "Internal service; credentials, sessions and signed JWT."
+servers:
+  - url: https://authenticator:5005
+paths:
+  /auth/login:
+    post:
+      summary: Verify credentials and issue a JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                username: { type: string }
+                grant_type: { type: string, enum: [password], default: password }
+              anyOf:
+                - required: [email]
+                - required: [username]
+      responses:
+        "200":
+          description: "Identity (playerId, email) and JWT (access_token, token_type, expires_in)"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [playerId, email, access_token, token_type, expires_in]
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, enum: [Bearer] }
+                  expires_in: { type: integer, example: 300 }
+                  playerId: { type: string }
+                  email: { type: string, format: email }
+        "401": { description: Invalid credentials or missing or invalid service credentials }
+        "400": { description: Invalid request }
+        "413": { description: Request body too large }
+        "500": { description: Local storage or signing service error }
+        "403": { description: Service access denied }
+      security:
+        - serviceCaller: []
+          serviceToken: []
+  /auth/logout:
+    post:
+      summary: Revoke current session
+      responses:
+        "204": { description: No content }
+        "401": { description: Missing or invalid service credentials or session }
+        "403": { description: Service access denied }
+        "500": { description: Local storage or signing service error }
+      security:
+        - serviceCaller: []
+          serviceToken: []
+          bearerAuth: []
+  /token:
+    post:
+      summary: Verify credentials and issue a JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                username: { type: string }
+                grant_type: { type: string, enum: [password], default: password }
+              anyOf:
+                - required: [email]
+                - required: [username]
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [grant_type, username, password]
+              properties:
+                grant_type: { type: string, enum: [password] }
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: "Identity (playerId, email) and JWT (access_token, token_type, expires_in)"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [playerId, email, access_token, token_type, expires_in]
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, enum: [Bearer] }
+                  expires_in: { type: integer, example: 300 }
+                  playerId: { type: string }
+                  email: { type: string, format: email }
+        "401": { description: Invalid credentials or missing or invalid service credentials }
+        "400": { description: Invalid request }
+        "413": { description: Request body too large }
+        "500": { description: Local storage or signing service error }
+        "403": { description: Service access denied }
+      security:
+        - serviceCaller: []
+          serviceToken: []
+  /health:
+    get:
+      responses:
+        "200": { description: Authenticator health }
+      security: []
+  /introspect:
+    post:
+      summary: Validate token and current session (Gateway and authorized internal services)
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+                operation: { type: string, enum: [access, delete_account], default: access }
+      responses:
+        "200":
+          description: "Inactive token (active: false) or active identity with sub, sid, roles and email (internal only)"
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    required: [active]
+                    properties:
+                      active: { const: false }
+                  - type: object
+                    required: [active, sub, sid, roles, email]
+                    properties:
+                      active: { const: true }
+                      sub: { type: string }
+                      sid: { type: string }
+                      roles: { type: array, items: { type: string } }
+                      email: { type: string, format: email }
+        "401": { description: Missing or invalid service credentials }
+        "403": { description: Service access denied }
+        "413": { description: Request body too large }
+        "500": { description: Local storage or verification key error }
+      security:
+        - serviceCaller: []
+          serviceToken: []
+  /internal/credentials:
+    post:
+      summary: Reserve identity or recover the same pending or rolling_back identity (Gateway only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 10, maxLength: 128 }
+      responses:
+        "201":
+          description: "New reservation: playerId, email"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [playerId, email]
+                properties:
+                  playerId: { type: string }
+                  email: { type: string, format: email }
+        "200":
+          description: "Existing recoverable reservation: playerId, email"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [playerId, email]
+                properties:
+                  playerId: { type: string }
+                  email: { type: string, format: email }
+        "400": { description: Invalid request }
+        "401": { description: Invalid service credentials }
+        "403": { description: Service access denied }
+        "409": { description: Account or state conflict }
+        "500": { description: Storage error }
+        "413": { description: Request body too large }
+  "/internal/credentials/{playerId}":
+    parameters:
+      - name: playerId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: Read identity state (Player Manager only)
+      responses:
+        "200":
+          description: account_status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [account_status]
+                properties:
+                  account_status: { type: string, enum: [pending, active, deleting, rolling_back] }
+        "404": { description: Identity absent }
+        "401": { description: Invalid service credentials }
+        "403": { description: Service access denied }
+        "500": { description: Storage error }
+    delete:
+      summary: Remove deleting/rolling_back identity and all sessions (Player Manager only)
+      responses:
+        "204": { description: Removed or already absent }
+        "401": { description: Invalid service credentials }
+        "403": { description: Service access denied }
+        "409": { description: Account or state conflict }
+        "500": { description: Storage error }
+  "/internal/credentials/{playerId}/activate":
+    parameters:
+      - name: playerId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      summary: activate (Player Manager only; idempotent transition)
+      responses:
+        "204": { description: Transition confirmed }
+        "404": { description: Identity absent }
+        "401": { description: Invalid service credentials }
+        "403": { description: Service access denied }
+        "409": { description: Account or state conflict }
+        "500": { description: Storage error }
+  "/internal/credentials/{playerId}/begin-deletion":
+    parameters:
+      - name: playerId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      summary: begin-deletion (Player Manager only; idempotent transition)
+      responses:
+        "204": { description: Transition confirmed }
+        "404": { description: Identity absent }
+        "401": { description: Invalid service credentials }
+        "403": { description: Service access denied }
+        "409": { description: Account or state conflict }
+        "500": { description: Storage error }
+  "/internal/credentials/{playerId}/begin-rollback":
+    parameters:
+      - name: playerId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      summary: begin-rollback (Player Manager only; idempotent transition)
+      responses:
+        "204": { description: Transition confirmed }
+        "404": { description: Identity absent }
+        "401": { description: Invalid service credentials }
+        "403": { description: Service access denied }
+        "409": { description: Account or state conflict }
+        "500": { description: Storage error }
+components:
+  securitySchemes:
+    serviceCaller:
+      type: apiKey
+      in: header
+      name: X-Service-Caller
+    serviceToken:
+      type: apiKey
+      in: header
+      name: X-Service-Token
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - serviceCaller: []
+    serviceToken: []

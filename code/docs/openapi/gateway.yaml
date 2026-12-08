@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Monster Tamer Public API
   version: 1.0.0
-  description: Unauthenticated local HTTPS API. The frontend uses the API Gateway only; login verifies credentials but does not create an authenticated server session.
+  description: "HTTPS API with centralized session verification through Authenticator. Bearer JWT required except registration, login, token issuance, root and health."
 servers:
   - url: https://localhost:5000
 paths:
@@ -11,13 +11,15 @@ paths:
       summary: Identify the API service and health endpoint
       responses:
         "200": { description: API Gateway service information }
+      security: []
   /health:
     get:
       responses:
         "200": { description: Gateway health }
+      security: []
   /players:
     post:
-      summary: Create a tamer and assign three starter cards
+      summary: Create a tamer and assign three starter cards and issue a JWT
       requestBody:
         required: true
         content:
@@ -27,46 +29,151 @@ paths:
               required: [email, password, nickname]
               properties:
                 email: { type: string, format: email }
-                password: { type: string, minLength: 10 }
+                password: { type: string, minLength: 10, maxLength: 128 }
                 nickname: { type: string, minLength: 1, maxLength: 32 }
-                avatar: { type: string }
+                avatar: { type: string, maxLength: 40 }
                 bio: { type: string, maxLength: 500 }
       responses:
-        "201": { description: Created player profile }
+        "201":
+          description: "Player profile, access_token, token_type and expires_in"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player, access_token, token_type, expires_in]
+                properties:
+                  player:
+                    type: object
+                    required: [playerId, nickname, avatar, bio, createdAt, email]
+                    properties:
+                      playerId: { type: string }
+                      nickname: { type: string }
+                      avatar: { type: string }
+                      bio: { type: string }
+                      createdAt: { type: string, format: date-time }
+                      email: { type: string, format: email }
+                  access_token: { type: string }
+                  token_type: { type: string, enum: [Bearer] }
+                  expires_in: { type: integer, example: 300 }
         "400": { description: Invalid account details }
         "409": { description: Email or nickname already used }
-        "502": { description: Starter collection could not be initialized }
+        "502": { description: Account service unavailable or starter collection initialization failed }
+        "413": { description: Request body too large }
+        "500": { description: Local storage or signing service error }
+        "503": { description: Service temporarily unavailable }
+        "429":
+          description: Too many attempts; retry after Retry-After seconds
+          headers:
+            Retry-After:
+              schema: { type: integer }
+              description: Seconds until the next rate-limit window
+        "504": { description: Upstream timeout }
+        "403": { description: Account service access denied }
+        "401": { description: Account authentication failed }
+        "404": { description: Reserved identity missing }
+      security: []
+      description: "Reserve credentials, delegate application saga to Player Manager, then obtain a JWT. Retry uncertain outcomes with the same email and password; if already active, log in."
   /auth/login:
     post:
-      summary: Verify credentials and return a player profile
+      summary: Verify credentials and return a player profile and issue a JWT
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email, password]
+              required: [password]
               properties:
                 email: { type: string, format: email }
                 password: { type: string }
+                username: { type: string }
+                grant_type: { type: string, enum: [password], default: password }
+              anyOf:
+                - required: [email]
+                - required: [username]
       responses:
-        "200": { description: Player profile }
+        "200":
+          description: "Player profile, access_token, token_type and expires_in"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player, access_token, token_type, expires_in]
+                properties:
+                  player:
+                    type: object
+                    required: [playerId, nickname, avatar, bio, createdAt, email]
+                    properties:
+                      playerId: { type: string }
+                      nickname: { type: string }
+                      avatar: { type: string }
+                      bio: { type: string }
+                      createdAt: { type: string, format: date-time }
+                      email: { type: string, format: email }
+                  access_token: { type: string }
+                  token_type: { type: string, enum: [Bearer] }
+                  expires_in: { type: integer, example: 300 }
         "401": { description: Invalid credentials }
+        "400": { description: Invalid request }
+        "413": { description: Request body too large }
+        "500": { description: Local storage or signing service error }
+        "502": { description: Dependency failure }
+        "503": { description: Service temporarily unavailable }
+        "429":
+          description: Too many attempts; retry after Retry-After seconds
+          headers:
+            Retry-After:
+              schema: { type: integer }
+              description: Seconds until the next rate-limit window
+        "504": { description: Upstream timeout }
+        "403": { description: Account service access denied }
+      security: []
   /auth/logout:
     post:
-      summary: Acknowledge client-side logout; no server session is invalidated
+      summary: Revoke current session
       responses:
         "204": { description: No content }
-  /players/{playerId}:
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "403": { description: Operation or resource forbidden }
+        "503": { description: Authenticator unavailable }
+        "502": { description: Upstream service unavailable }
+        "504": { description: Upstream timeout }
+        "413": { description: Request body too large }
+        "500": { description: Local storage or signing service error }
+  "/players/{playerId}":
     parameters:
       - $ref: "#/components/parameters/playerId"
     get:
       summary: Read a player profile
       responses:
-        "200": { description: Player profile }
+        "200":
+          description: Player profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player]
+                properties:
+                  player:
+                    type: object
+                    required: [playerId, nickname, avatar, bio, createdAt, email]
+                    properties:
+                      playerId: { type: string }
+                      nickname: { type: string }
+                      avatar: { type: string }
+                      bio: { type: string }
+                      createdAt: { type: string, format: date-time }
+                      email: { type: string, format: email }
         "404": { description: Player not found }
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "403": { description: Operation or resource forbidden }
+        "503": { description: Authenticator unavailable }
+        "502": { description: Upstream service unavailable or invalid profile response }
+        "504": { description: Upstream timeout }
+        "413": { description: Request body too large }
+        "500": { description: Profile could not be read }
     put:
-      summary: Update nickname, avatar, and biography
+      summary: "Update nickname, avatar, and biography"
       requestBody:
         required: true
         content:
@@ -75,27 +182,65 @@ paths:
               type: object
               required: [nickname, avatar, bio]
               properties:
-                nickname: { type: string, maxLength: 32 }
+                nickname: { type: string, maxLength: 32, minLength: 1 }
                 avatar: { type: string, maxLength: 40 }
                 bio: { type: string, maxLength: 500 }
       responses:
-        "200": { description: Updated profile }
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player]
+                properties:
+                  player:
+                    type: object
+                    required: [playerId, nickname, avatar, bio, createdAt, email]
+                    properties:
+                      playerId: { type: string }
+                      nickname: { type: string }
+                      avatar: { type: string }
+                      bio: { type: string }
+                      createdAt: { type: string, format: date-time }
+                      email: { type: string, format: email }
         "400": { description: Invalid profile }
         "404": { description: Player not found }
         "409": { description: Nickname already used }
         "500": { description: Profile could not be saved }
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "403": { description: Operation or resource forbidden }
+        "503": { description: Authenticator unavailable }
+        "413": { description: Request body too large }
+        "502": { description: Upstream service unavailable or invalid profile response }
+        "504": { description: Upstream timeout }
     delete:
       summary: Delete account and coordinate removal of collection and history
       responses:
         "404": { description: Player not found }
-        "204": { description: Account and associated data deleted }
+        "204": { description: Account deletion confirmed by Player Manager }
         "502": { description: Distributed cleanup is incomplete; retry }
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "403": { description: Operation or resource forbidden }
+        "503": { description: Authenticator unavailable }
+        "504": { description: Upstream timeout }
+        "413": { description: Request body too large }
+        "400": { description: Invalid player identifier }
+        "409": { description: Account state or concurrent operation conflict }
+        "500": { description: Profile could not be removed }
+      description: Player Manager coordinates deletion. During partial failure the same unexpired JWT can retry deletion only. Successful deletion invalidates all sessions.
   /tutorial:
     get:
       summary: Read the game rules
       responses:
         "200": { description: Tutorial guide }
         "500": { description: Tutorial file is unavailable }
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "403": { description: Operation or resource forbidden }
+        "503": { description: Authenticator unavailable }
+        "502": { description: Upstream service unavailable }
+        "504": { description: Upstream timeout }
+        "413": { description: Request body too large }
   /monsters:
     get:
       parameters:
@@ -105,7 +250,14 @@ paths:
       summary: Browse every image-backed catalog card and optional ownership state
       responses:
         "200": { description: Catalog cards and ownership flags }
-  /monsters/{monsterId}/image:
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "403": { description: Operation or resource forbidden }
+        "503": { description: Authenticator unavailable }
+        "502": { description: Upstream service unavailable }
+        "504": { description: Upstream timeout }
+        "413": { description: Request body too large }
+        "500": { description: Database failure }
+  "/monsters/{monsterId}/image":
     get:
       parameters:
         - $ref: "#/components/parameters/monsterId"
@@ -118,14 +270,27 @@ paths:
               schema: { type: string, format: binary }
         "404": { description: Unknown card }
         "500": { description: Card artwork is unavailable }
-  /players/{playerId}/collection:
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "403": { description: Operation or resource forbidden }
+        "503": { description: Authenticator unavailable }
+        "502": { description: Upstream service unavailable }
+        "504": { description: Upstream timeout }
+        "413": { description: Request body too large }
+  "/players/{playerId}/collection":
     get:
       parameters:
         - $ref: "#/components/parameters/playerId"
       summary: Read owned cards and the active team
       responses:
-        "200": { description: Collection, team IDs, and progress }
-  /players/{playerId}/team:
+        "200": { description: "Collection, team IDs, and progress" }
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "403": { description: Operation or resource forbidden }
+        "503": { description: Authenticator unavailable }
+        "502": { description: Upstream service unavailable }
+        "504": { description: Upstream timeout }
+        "413": { description: Request body too large }
+        "500": { description: Database failure }
+  "/players/{playerId}/team":
     put:
       parameters:
         - $ref: "#/components/parameters/playerId"
@@ -138,15 +303,17 @@ paths:
               type: object
               required: [monsterIds]
               properties:
-                monsterIds:
-                  type: array
-                  minItems: 3
-                  maxItems: 3
-                  uniqueItems: true
-                  items: { type: string }
+                monsterIds: { type: array, minItems: 3, maxItems: 3, uniqueItems: true, items: { type: string } }
       responses:
         "200": { description: Saved active team }
-        "400": { description: Invalid team, unknown card, or card not owned }
+        "400": { description: "Invalid team, unknown card, or card not owned" }
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "403": { description: Operation or resource forbidden }
+        "503": { description: Authenticator unavailable }
+        "413": { description: Request body too large }
+        "502": { description: Upstream service unavailable }
+        "504": { description: Upstream timeout }
+        "500": { description: Database failure }
   /battles:
     post:
       summary: Begin or resume a player's encounter
@@ -160,12 +327,17 @@ paths:
               properties:
                 playerId: { type: string }
       responses:
-        "201": { description: New battle, boss, team, and coin-toss initiative }
+        "201": { description: "New battle, boss, team, and coin-toss initiative" }
         "200": { description: Existing active battle resumed }
         "400": { description: Player ID is required }
         "409": { description: Invalid team or all cards collected }
-        "502": { description: Collector is unavailable or returned an invalid response }
-  /battles/{battleId}/actions:
+        "502": { description: Upstream service unavailable or invalid Collector response or permanent downstream error cancelled the battle }
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "403": { description: Operation or resource forbidden }
+        "503": { description: Authenticator unavailable or downstream synchronization temporarily incomplete; retry later }
+        "413": { description: Request body too large }
+        "504": { description: Upstream timeout }
+  "/battles/{battleId}/actions":
     post:
       parameters:
         - $ref: "#/components/parameters/battleId"
@@ -188,13 +360,17 @@ paths:
                     actionType: { const: abandon }
                     playerId: { type: string }
       responses:
-        "200": { description: Updated battle state and final result, if concluded or abandoned }
+        "200": { description: "Updated battle state and final result, if concluded or abandoned" }
         "400": { description: Invalid action or unavailable attacker }
-        "403": { description: Battle belongs to another player }
+        "403": { description: Operation or resource forbidden }
         "404": { description: Battle is missing or expired }
         "409": { description: Wrong turn }
-        "502": { description: Reward or history persistence is pending; retry safely }
-  /players/{playerId}/encounters:
+        "502": { description: Upstream service unavailable or a permanent downstream error cancelled the battle }
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "503": { description: Authenticator unavailable or downstream synchronization temporarily incomplete; retry later }
+        "413": { description: Request body too large }
+        "504": { description: Upstream timeout }
+  "/players/{playerId}/encounters":
     get:
       parameters:
         - $ref: "#/components/parameters/playerId"
@@ -208,6 +384,67 @@ paths:
       responses:
         "200": { description: Paginated encounter records }
         "400": { description: Invalid pagination }
+        "401": { description: "Missing, invalid, expired or revoked session" }
+        "403": { description: Operation or resource forbidden }
+        "503": { description: Authenticator unavailable }
+        "502": { description: Upstream service unavailable }
+        "504": { description: Upstream timeout }
+        "413": { description: Request body too large }
+  /token:
+    post:
+      summary: Password grant (email/username and password)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                username: { type: string }
+                grant_type: { type: string, enum: [password], default: password }
+              anyOf:
+                - required: [email]
+                - required: [username]
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [grant_type, username, password]
+              properties:
+                grant_type: { type: string, enum: [password] }
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: "Identity and JWT (access_token, token_type, expires_in)"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [playerId, email, access_token, token_type, expires_in]
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, enum: [Bearer] }
+                  expires_in: { type: integer, example: 300 }
+                  playerId: { type: string }
+                  email: { type: string, format: email }
+        "401": { description: Invalid credentials }
+        "400": { description: Invalid request }
+        "413": { description: Request body too large }
+        "500": { description: Local storage or signing service error }
+        "502": { description: Dependency failure }
+        "503": { description: Service temporarily unavailable }
+        "429":
+          description: Too many attempts; retry after Retry-After seconds
+          headers:
+            Retry-After:
+              schema: { type: integer }
+              description: Seconds until the next rate-limit window
+        "504": { description: Upstream timeout }
+        "403": { description: Account service access denied }
+      security: []
 components:
   parameters:
     playerId:
@@ -225,3 +462,10 @@ components:
       in: path
       required: true
       schema: { type: string }
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []

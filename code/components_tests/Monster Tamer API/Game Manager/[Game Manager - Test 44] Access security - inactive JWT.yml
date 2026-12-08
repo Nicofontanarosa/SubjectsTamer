@@ -1,0 +1,32 @@
+info:
+  name: '[Game Manager - Test 44] Access security - inactive JWT'
+  type: http
+  seq: 44
+http:
+  method: POST
+  url: '{{gameManagerUrl}}/battles'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
+  - name: Authorization
+    value: Bearer component-invalid-token
+  body:
+    type: json
+    data: '{}'
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '401'
+  - expression: res.body.error
+    operator: eq
+    value: unauthorized
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

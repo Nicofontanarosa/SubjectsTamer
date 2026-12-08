@@ -23,7 +23,10 @@ from common.storage import connect
 #########################     Var       ######################################
 
 # Inizializza il servizio Flask e imposta il livello dei log.
+from common.service_auth import protect, headers as service_headers
+
 app = Flask(__name__)
+protect(app, "game_manager")
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
 logging.basicConfig(
     level=getattr(logging, LOG_LEVEL, logging.INFO),
@@ -463,6 +466,8 @@ def call_downstream_once(
         request_options = {
             "timeout": HTTP_TIMEOUT_SECONDS,
             "verify": CA_BUNDLE,
+            "headers": service_headers("game_manager", "collector" if endpoint.startswith(COLLECTOR_URL + "/") else "encounter"),
+            "allow_redirects": False,
         }
         if payload is not None:
             request_options["json"] = payload
@@ -921,6 +926,8 @@ def start_battle():
                 f"{COLLECTOR_URL}/internal/players/{player_id}/team",
                 timeout=HTTP_TIMEOUT_SECONDS,
                 verify=CA_BUNDLE,
+                headers=service_headers("game_manager", "collector"),
+                allow_redirects=False,
             )
         except requests.RequestException:
             app.logger.exception(

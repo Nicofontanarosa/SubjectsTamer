@@ -1,5 +1,5 @@
 {
-  "name": "components-environments copy",
+  "name": "components-environments",
   "variables": [
     {
       "name": "encounterUrl",
@@ -109,6 +109,62 @@
     {
       "name": "gameManagerUrl",
       "value": "https://localhost:5010",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "authenticatorUrl",
+      "value": "https://localhost:5011",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "fixtureValidToken",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "fixtureExpiredToken",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "fixtureForeignToken",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "fixtureNoneToken",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "fixtureTamperedToken",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "fixtureWrongIssuerToken",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "fixtureWrongAudienceToken",
+      "value": "",
       "type": "text",
       "enabled": true,
       "secret": false

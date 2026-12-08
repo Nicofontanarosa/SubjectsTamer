@@ -1,0 +1,33 @@
+info:
+  name: '[Player Manager - Test 20] Register - retry with different profile preserves original'
+  type: http
+  seq: 20
+http:
+  method: POST
+  url: '{{playerManagerUrl}}/internal/registration'
+  body:
+    type: json
+    data: "{\n  \"playerId\": \"test-registration-success\",\n  \"nickname\": \"DifferentRetry\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.player.playerId
+    operator: eq
+    value: test-registration-success
+  - expression: res.body.player.nickname
+    operator: eq
+    value: RegisteredPlayer
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

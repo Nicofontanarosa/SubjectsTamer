@@ -1,0 +1,30 @@
+info:
+  name: '[Player Manager - Test 73] Register - retry completes rollback'
+  type: http
+  seq: 73
+http:
+  method: POST
+  url: '{{playerManagerUrl}}/internal/registration'
+  auth: inherit
+  body:
+    type: json
+    data: "{\n  \"playerId\": \"test-registration-rollback\",\n  \"nickname\": \"Valid\"\n}"
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '409'
+  - expression: res.body.error
+    operator: eq
+    value: registration_cancelled
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

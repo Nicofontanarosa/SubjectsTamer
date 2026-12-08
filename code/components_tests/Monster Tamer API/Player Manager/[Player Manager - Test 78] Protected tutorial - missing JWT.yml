@@ -1,0 +1,30 @@
+info:
+  name: '[Player Manager - Test 78] Protected tutorial - missing JWT'
+  type: http
+  seq: 78
+http:
+  method: GET
+  url: '{{playerManagerUrl}}/tutorial'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '401'
+  - expression: res.body.error
+    operator: eq
+    value: unauthorized
+  - expression: res.body.message
+    operator: eq
+    value: Missing or invalid session
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

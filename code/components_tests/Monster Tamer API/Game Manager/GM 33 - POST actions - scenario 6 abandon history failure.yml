@@ -17,6 +17,11 @@ http:
         "playerId": "history-abandon-retry"
       }
   auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
 
 runtime:
   assertions:

@@ -1,0 +1,19 @@
+info:
+  name: '[Player Manager - Test 68] Stub - restore introspection'
+  type: http
+  seq: 68
+http:
+  method: POST
+  url: '{{playerStubUrl}}/__reset'
+  auth: inherit
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

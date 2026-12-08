@@ -12,7 +12,10 @@ from routes.health import health_bp
 from routes.monsters import monsters_bp
 from routes.team import team_bp
 
+from common.service_auth import protect
+
 app = Flask(__name__)
+protect(app, "collector")
 # Displays log messages at INFO level and above (INFO, WARNING, ERROR, CRITICAL) in the terminal. DEBUG messages are not shown.
 app.logger.setLevel(logging.INFO)
 # CATALOG is a list of all monsters, used, for example, to display them at /monsters.

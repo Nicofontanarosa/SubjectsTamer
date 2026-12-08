@@ -1,0 +1,34 @@
+info:
+  name: '[Authenticator - Test 36] Introspect - first session revoked'
+  type: http
+  seq: 36
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/introspect'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+  body:
+    type: form-urlencoded
+    data:
+    - name: token
+      value: '{{newToken}}'
+    - name: operation
+      value: delete_account
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.active
+    operator: eq
+    value: 'false'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

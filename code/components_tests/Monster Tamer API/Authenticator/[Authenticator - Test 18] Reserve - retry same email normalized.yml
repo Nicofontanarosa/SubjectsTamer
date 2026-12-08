@@ -1,0 +1,30 @@
+info:
+  name: '[Authenticator - Test 18] Reserve - retry same email normalized'
+  type: http
+  seq: 18
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/internal/credentials'
+  body:
+    type: json
+    data: "{\n  \"email\": \" NEW.AUTH@EXAMPLE.COM \",\n  \"password\": \"{{player-test-password}}\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.playerId
+    operator: eq
+    value: '{{pendingId}}'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

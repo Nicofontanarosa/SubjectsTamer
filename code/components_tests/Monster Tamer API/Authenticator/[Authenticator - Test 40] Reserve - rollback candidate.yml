@@ -1,0 +1,30 @@
+info:
+  name: '[Authenticator - Test 40] Reserve - rollback candidate'
+  type: http
+  seq: 40
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/internal/credentials'
+  body:
+    type: json
+    data: "{\n  \"email\": \"rollback.auth@example.com\",\n  \"password\": \"{{player-test-password}}\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '201'
+  scripts:
+  - type: after-response
+    code: bru.setVar("rollbackId", res.body.playerId);
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

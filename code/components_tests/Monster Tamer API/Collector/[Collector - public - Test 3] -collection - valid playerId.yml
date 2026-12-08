@@ -7,6 +7,11 @@ http:
   method: GET
   url: "{{collectorUrl}}/players/{{test-player-Id}}/collection"
   auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
 
 runtime:
   assertions:

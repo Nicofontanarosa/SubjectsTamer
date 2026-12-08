@@ -1,0 +1,22 @@
+info:
+  name: '[Player Manager - Test 44] Stub - failed deletion preserves deleting identity'
+  type: http
+  seq: 44
+http:
+  method: GET
+  url: '{{playerStubUrl}}/internal/credentials/{{player-failed-delete-id}}'
+  auth: inherit
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.account_status
+    operator: eq
+    value: deleting
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

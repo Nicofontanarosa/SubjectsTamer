@@ -6,6 +6,11 @@ http:
   method: GET
   url: '{{playerManagerUrl}}/players/{{test-player-Id-err}}'
   auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
 runtime:
   assertions:
   - expression: res.status

@@ -1,0 +1,30 @@
+info:
+  name: '[Authenticator - Test 45] Reserve - email reusable after rollback'
+  type: http
+  seq: 45
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/internal/credentials'
+  body:
+    type: json
+    data: "{\n  \"email\": \"rollback.auth@example.com\",\n  \"password\": \"{{player-test-password}}\"\n}"
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '201'
+  scripts:
+  - type: after-response
+    code: bru.setVar("freshId", res.body.playerId);
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

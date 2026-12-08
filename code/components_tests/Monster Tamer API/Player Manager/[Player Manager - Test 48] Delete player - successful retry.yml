@@ -1,0 +1,24 @@
+info:
+  name: '[Player Manager - Test 48] Delete player - successful retry'
+  type: http
+  seq: 48
+http:
+  method: DELETE
+  url: '{{playerManagerUrl}}/internal/players/{{player-failed-delete-id}}'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '204'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

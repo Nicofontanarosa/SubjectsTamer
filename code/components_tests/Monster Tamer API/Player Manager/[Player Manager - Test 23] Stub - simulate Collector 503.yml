@@ -1,0 +1,31 @@
+info:
+  name: '[Player Manager - Test 23] Stub - simulate Collector 503'
+  type: http
+  seq: 23
+http:
+  method: POST
+  url: '{{playerStubUrl}}/__configure'
+  body:
+    type: json
+    data: "{\n  \"operation\": \"initialize\",\n  \"status\": 503\n}"
+  auth: inherit
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.responseStatus
+    operator: eq
+    value: '503'
+  - expression: res.body.status
+    operator: eq
+    value: ok
+  - expression: res.body.operation
+    operator: eq
+    value: initialize
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -11,6 +11,11 @@ http:
       value: "0"
       type: query
   auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
 
 runtime:
   assertions:

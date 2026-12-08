@@ -1,0 +1,19 @@
+info:
+  name: '[Player Manager - Test 74] Stub - rolled back identity absent'
+  type: http
+  seq: 74
+http:
+  method: GET
+  url: '{{playerStubUrl}}/internal/credentials/test-registration-rollback'
+  auth: inherit
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '404'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

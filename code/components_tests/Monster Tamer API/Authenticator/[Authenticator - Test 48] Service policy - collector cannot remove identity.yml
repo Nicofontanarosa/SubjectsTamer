@@ -1,0 +1,24 @@
+info:
+  name: '[Authenticator - Test 48] Service policy - collector cannot remove identity'
+  type: http
+  seq: 48
+http:
+  method: DELETE
+  url: '{{authenticatorUrl}}/internal/credentials/{{test-player-Id}}'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: collector
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '403'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -22,6 +22,13 @@ paths:
       responses:
         "200": { description: Paginated history with boss and team card data }
         "400": { description: Invalid pagination }
+        "401": { description: Missing or invalid service credentials or session }
+        "403": { description: Service access or operation forbidden }
+        "503": { description: Authenticator unavailable }
+      security:
+        - serviceCaller: []
+          serviceToken: []
+          bearerAuth: []
   /internal/encounters:
     post:
       summary: Persist a completed encounter once per battle ID
@@ -47,6 +54,8 @@ paths:
         "200": { description: Identical retry acknowledged }
         "400": { description: Invalid encounter data }
         "409": { description: Battle ID already belongs to a different result }
+        "401": { description: Missing or invalid service credentials }
+        "403": { description: Service access denied }
   /internal/players/{playerId}/encounters:
     delete:
       parameters:
@@ -57,6 +66,8 @@ paths:
       summary: Delete a player's history during account deletion
       responses:
         "204": { description: History removed }
+        "401": { description: Missing or invalid service credentials }
+        "403": { description: Service access denied }
   /internal/players/{playerId}/encounters/{battleId}:
     delete:
       parameters:
@@ -74,7 +85,27 @@ paths:
         "204": { description: Encounter removed or already absent }
         "400": { description: Invalid player or battle identifier }
         "500": { description: Database failure while removing an encounter }    
+        "401": { description: Missing or invalid service credentials }
+        "403": { description: Service access denied }
   /health:
     get:
       responses:
         "200": { description: Encounter service health }
+      security: []
+components:
+  securitySchemes:
+    serviceCaller:
+      type: apiKey
+      in: header
+      name: X-Service-Caller
+    serviceToken:
+      type: apiKey
+      in: header
+      name: X-Service-Token
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - serviceCaller: []
+    serviceToken: []

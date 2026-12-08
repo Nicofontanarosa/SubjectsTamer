@@ -1,0 +1,26 @@
+info:
+  name: '[Authenticator - Test 7] Logout - revoke server session'
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/auth/logout'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+  - name: Authorization
+    value: Bearer {{componentToken}}
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '204'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

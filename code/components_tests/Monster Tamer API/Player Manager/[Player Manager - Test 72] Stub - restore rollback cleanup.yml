@@ -1,0 +1,22 @@
+info:
+  name: '[Player Manager - Test 72] Stub - restore rollback cleanup'
+  type: http
+  seq: 72
+http:
+  method: POST
+  url: '{{playerStubUrl}}/__configure'
+  auth: inherit
+  body:
+    type: json
+    data: "{\n  \"operation\": \"encounter_delete\",\n  \"status\": 204\n}"
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

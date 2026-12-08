@@ -1,0 +1,4 @@
+# CVE-2026-111497: Brotli decoder vulnerability.
+# Accepted because the frontend only serves static files through Nginx
+# and does not decompress user-controlled Brotli data.
+CVE-2026-111497

@@ -21,7 +21,6 @@ services:
       - jwt_public
     volumes:
       - authenticator-test-data:/data
-      - ./prepare_jwt_fixtures.py:/app/prepare_jwt_fixtures.py:ro
     ports:
       - "127.0.0.1:5011:5005"
     depends_on:

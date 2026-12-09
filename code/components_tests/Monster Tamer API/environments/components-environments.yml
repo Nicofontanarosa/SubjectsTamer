@@ -51,24 +51,3 @@ variables:
   - name: authenticatorUrl
     value: https://localhost:5011
     description: ""
-  - name: fixtureValidToken
-    value: ""
-    description: ""
-  - name: fixtureExpiredToken
-    value: ""
-    description: ""
-  - name: fixtureForeignToken
-    value: ""
-    description: ""
-  - name: fixtureNoneToken
-    value: ""
-    description: ""
-  - name: fixtureTamperedToken
-    value: ""
-    description: ""
-  - name: fixtureWrongIssuerToken
-    value: ""
-    description: ""
-  - name: fixtureWrongAudienceToken
-    value: ""
-    description: ""

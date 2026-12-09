@@ -9,7 +9,7 @@ A single-player university-subject card game inspired by the University of Pisa,
 
 ## Documentazione API
 
-Puoi consultare tutti gli endpoint disponibili (Collector, Encounter, Game Manager, Gateway e Player Manager) nella [Documentazione API interattiva](https://nicofontanarosa.github.io/SubjectsTamer/), oppure sfogliare direttamente le specifiche YAML in [`code/docs/openapi`](code/docs/openapi).
+Puoi consultare tutti gli endpoint disponibili (Collector, Encounter, Game Manager, Gateway e Player Manager) nella [Documentazione API interattiva](https://nicofontanarosa.github.io/SubjectsTamer/), oppure sfogliare direttamente le specifiche YAML in [`docs/openapi`](docs/openapi).
 
 # 🤸 Quickstart
 

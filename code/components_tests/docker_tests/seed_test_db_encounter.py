@@ -1,6 +1,6 @@
 import json
 
-from app import MONSTERS, initialize_database
+from app import app, initialize_database
 from common.storage import connect
 
 PLAYER_ID = "test-player-123"
@@ -41,7 +41,8 @@ if len(TEAM_IDS) != 3 or len(set(TEAM_IDS)) != 3:
     raise ValueError("The test team must contain three distinct cards")
 
 required_ids = set(TEAM_IDS) | {BOSS_ID}
-unknown_ids = required_ids - MONSTERS.keys()
+monsters = app.config["MONSTERS"]
+unknown_ids = required_ids - monsters.keys()
 if unknown_ids:
     raise ValueError(f"Unknown test IDs in catalog: {sorted(unknown_ids)}")
 

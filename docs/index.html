@@ -12,21 +12,26 @@
   <body>
     <div id="swagger-ui"></div>
     <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
     <script>
-      const baseRaw =
-        "https://raw.githubusercontent.com/Nicofontanarosa/SubjectsTamer/main/docs/openapi";
+      const baseOpenApi = "./openapi";
 
       window.onload = () => {
         window.ui = SwaggerUIBundle({
           urls: [
-            { url: `${baseRaw}/collector.yaml`, name: "Collector" },
-            { url: `${baseRaw}/encounter.yaml`, name: "Encounter" },
-            { url: `${baseRaw}/game-manager.yaml`, name: "Game Manager" },
-            { url: `${baseRaw}/gateway.yaml`, name: "Gateway" },
-            { url: `${baseRaw}/player-manager.yaml`, name: "Player Manager" },
+            { url: `${baseOpenApi}/collector.yaml`, name: "Collector" },
+            { url: `${baseOpenApi}/encounter.yaml`, name: "Encounter" },
+            { url: `${baseOpenApi}/game-manager.yaml`, name: "Game Manager" },
+            { url: `${baseOpenApi}/gateway.yaml`, name: "Gateway" },
+            { url: `${baseOpenApi}/player-manager.yaml`, name: "Player Manager" },
           ],
           dom_id: "#swagger-ui",
           deepLinking: true,
+          presets: [
+            SwaggerUIBundle.presets.apis,
+            SwaggerUIStandalonePreset,
+          ],
+          layout: "StandaloneLayout",
         });
       };
     </script>

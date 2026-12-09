@@ -1,6 +1,6 @@
 # Scopo: Verifica lo stato del servizio e il numero di battaglie attive dopo i test con stato.
-# Come: Invia GET /health e verifica HTTP 200, status, service e activeBattles numerico pari a 3.
-# Collegato: Scenario 17; controlla le tre battaglie lasciate intenzionalmente attive: resume-player (GM 09), reward-timeout (GM 26) e history-timeout (GM 32).
+# Come: Invia GET /health e verifica HTTP 200, status, service e activeBattles numerico pari a 4.
+# Collegato: Scenario 17; controlla il numero di battaglie attive: quella di GM09, GM25, GM31 e GM37
 info:
   name: GM 42 - GET /health - scenario 17 - 200 active battle count
   type: http

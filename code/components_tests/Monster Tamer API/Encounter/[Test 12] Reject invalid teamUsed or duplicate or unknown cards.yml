@@ -1,7 +1,7 @@
 info:
-  name: "[Encounter - Test 11] Reject encounter with invalid result value"
+  name: "[Test 12] Reject invalid teamUsed or duplicate or unknown cards"
   type: http
-  seq: 11
+  seq: 12
 
 http:
   method: POST
@@ -10,12 +10,12 @@ http:
     type: json
     data: |-
       {
-        "battleId": "battle-test-10",
+        "battleId": "battle-test-09",
         "playerId": "{{test-player-Id}}",
         "bossId": "computer-science-foundations",
-        "teamUsed": ["linear-algebra", "computer-science-lab-ii", "operations-research"],
-        "result": "draw",
-        "outcome": "Tie game",
+        "teamUsed": ["linear-algebra", "linear-algebra", "operations-research"],
+        "result": "win",
+        "outcome": "Victory by knockout",
         "turns": 5,
         "timestamp": "2026-11-17T12:00:00Z"
       }
@@ -33,10 +33,10 @@ runtime:
       value: "400"
     - expression: res.body.error
       operator: eq
-      value: invalid_result
+      value: invalid_team
     - expression: res.body.message
       operator: eq
-      value: Result must be win or loss
+      value: History requires three distinct catalog cards
 
 settings:
   encodeUrl: true

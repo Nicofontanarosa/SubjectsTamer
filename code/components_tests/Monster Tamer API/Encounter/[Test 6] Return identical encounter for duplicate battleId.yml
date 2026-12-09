@@ -1,7 +1,7 @@
 info:
-  name: "[Encounter - Test 3] Default values for optional fields"
+  name: "[Test 6] Return identical encounter for duplicate battleId"
   type: http
-  seq: 3
+  seq: 6
 
 http:
   method: POST
@@ -10,13 +10,15 @@ http:
     type: json
     data: |-
       {
-        "battleId": "battle-test-02",
+        "battleId": "encounter-valid-01",
         "playerId": "{{test-player-Id}}",
         "bossId": "computer-science-foundations",
         "teamUsed": ["linear-algebra", "computer-science-lab-ii", "operations-research"],
-        "result": "loss",
-        "turns": 3,
-        "timestamp": "2026-11-17T11:00:00Z"
+        "result": "win",
+        "outcome": "victory",
+        "turns": 5,
+        "startedAt": "2026-11-17T09:55:00Z",
+        "timestamp": "2026-11-17T10:00:00Z"
       }
   auth: inherit
   headers:
@@ -29,28 +31,28 @@ runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "201"
+      value: "200"
     - expression: res.body.duplicate
       operator: eq
-      value: "false"
+      value: "true"
     - expression: res.body.encounter.battleId
       operator: eq
-      value: battle-test-02
+      value: encounter-valid-01
     - expression: res.body.encounter.result
       operator: eq
-      value: loss
+      value: win
     - expression: res.body.encounter.outcome
       operator: eq
-      value: loss
+      value: victory
     - expression: res.body.encounter.turns
       operator: eq
-      value: "3"
+      value: "5"
     - expression: res.body.encounter.startedAt
       operator: eq
-      value: 2026-11-17T11:00:00Z
+      value: "2026-11-17T09:55:00Z"
     - expression: res.body.encounter.completedAt
       operator: eq
-      value: 2026-11-17T11:00:00Z
+      value: "2026-11-17T10:00:00Z"
 
 settings:
   encodeUrl: true

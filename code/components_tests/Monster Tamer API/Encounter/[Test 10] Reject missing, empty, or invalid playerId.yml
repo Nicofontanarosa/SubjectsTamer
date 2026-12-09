@@ -1,7 +1,7 @@
 info:
-  name: "[Encounter - Test 2] Record Encounter Success"
+  name: "[Test 10] Reject missing, empty, or invalid playerId"
   type: http
-  seq: 2
+  seq: 10
 
 http:
   method: POST
@@ -10,14 +10,13 @@ http:
     type: json
     data: |-
       {
-        "battleId": "battle-test-01",
-        "playerId": "{{test-player-Id}}",
+        "battleId": "battle-test-07",
         "bossId": "computer-science-foundations",
         "teamUsed": ["linear-algebra", "computer-science-lab-ii", "operations-research"],
         "result": "win",
         "outcome": "Victory by knockout",
         "turns": 5,
-        "timestamp": "2026-11-17T10:00:00Z"
+        "timestamp": "2026-11-17T12:00:00Z"
       }
   auth: inherit
   headers:
@@ -30,13 +29,13 @@ runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "201"
-    - expression: res.body.duplicate
+      value: "400"
+    - expression: res.body.error
       operator: eq
-      value: "false"
-    - expression: res.body.encounter.battleId
+      value: invalid_player
+    - expression: res.body.message
       operator: eq
-      value: battle-test-01
+      value: A player identifier is required
 
 settings:
   encodeUrl: true

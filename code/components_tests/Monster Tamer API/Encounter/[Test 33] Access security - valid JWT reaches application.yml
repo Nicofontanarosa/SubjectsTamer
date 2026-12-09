@@ -1,7 +1,7 @@
 info:
-  name: '[Encounter - Test 19] Access security - inactive JWT'
+  name: '[Test 33] Access security - valid JWT reaches application'
   type: http
-  seq: 19
+  seq: 33
 http:
   method: GET
   url: '{{encounterUrl}}/players/{{test-player-Id}}/encounters'
@@ -12,15 +12,12 @@ http:
   - name: X-Service-Token
     value: component-test-only
   - name: Authorization
-    value: Bearer component-invalid-token
+    value: Bearer component-player-token
 runtime:
   assertions:
   - expression: res.status
     operator: eq
-    value: '401'
-  - expression: res.body.error
-    operator: eq
-    value: unauthorized
+    value: '200'
 settings:
   encodeUrl: true
   timeout: 0

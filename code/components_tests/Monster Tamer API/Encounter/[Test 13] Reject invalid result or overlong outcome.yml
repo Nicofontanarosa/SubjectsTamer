@@ -1,7 +1,7 @@
 info:
-  name: "[Encounter - Test 9] Reject encounter with unknown boss id"
+  name: "[Test 13] Reject invalid result or overlong outcome"
   type: http
-  seq: 9
+  seq: 13
 
 http:
   method: POST
@@ -10,12 +10,12 @@ http:
     type: json
     data: |-
       {
-        "battleId": "battle-test-08",
+        "battleId": "battle-test-10",
         "playerId": "{{test-player-Id}}",
-        "bossId": "non-existent-boss",
+        "bossId": "computer-science-foundations",
         "teamUsed": ["linear-algebra", "computer-science-lab-ii", "operations-research"],
-        "result": "win",
-        "outcome": "Victory by knockout",
+        "result": "draw",
+        "outcome": "Tie game",
         "turns": 5,
         "timestamp": "2026-11-17T12:00:00Z"
       }
@@ -33,10 +33,10 @@ runtime:
       value: "400"
     - expression: res.body.error
       operator: eq
-      value: invalid_boss
+      value: invalid_result
     - expression: res.body.message
       operator: eq
-      value: The boss must belong to the card catalog
+      value: Result must be win or loss
 
 settings:
   encodeUrl: true

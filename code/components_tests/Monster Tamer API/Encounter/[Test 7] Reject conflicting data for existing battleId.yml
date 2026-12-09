@@ -1,7 +1,7 @@
 info:
-  name: "[Encounter - Test 5] Reject conflicting battle id with different data"
+  name: "[Test 7] Reject conflicting data for existing battleId"
   type: http
-  seq: 5
+  seq: 7
 
 http:
   method: POST
@@ -10,15 +10,15 @@ http:
     type: json
     data: |-
       {
-        "battleId": "seed-battle-02",
+        "battleId": "encounter-valid-01",
         "playerId": "{{test-player-Id}}",
         "bossId": "computer-science-foundations",
         "teamUsed": ["linear-algebra", "computer-science-lab-ii", "operations-research"],
         "result": "loss",
-        "outcome": "loss",
-        "turns": 9,
-        "startedAt": "2026-11-17T13:00:00Z",
-        "timestamp": "2026-11-17T13:00:00Z"
+        "outcome": "victory",
+        "turns": 5,
+        "startedAt": "2026-11-17T09:55:00Z",
+        "timestamp": "2026-11-17T10:00:00Z"
       }
   auth: inherit
   headers:

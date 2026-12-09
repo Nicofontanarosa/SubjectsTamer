@@ -1,7 +1,7 @@
 info:
-  name: "[Encounter - Test 10] Reject encounter with duplicate cards in team"
+  name: "[Test 5] Create encounter with valid boundary values"
   type: http
-  seq: 10
+  seq: 5
 
 http:
   method: POST
@@ -10,13 +10,13 @@ http:
     type: json
     data: |-
       {
-        "battleId": "battle-test-09",
+        "battleId": "encounter-boundary-03",
         "playerId": "{{test-player-Id}}",
         "bossId": "computer-science-foundations",
-        "teamUsed": ["linear-algebra", "linear-algebra", "operations-research"],
-        "result": "win",
-        "outcome": "Victory by knockout",
-        "turns": 5,
+        "teamUsed": ["linear-algebra", "computer-science-lab-ii", "operations-research"],
+        "result": "loss",
+        "outcome": "loss",
+        "turns": 0,
         "timestamp": "2026-11-17T12:00:00Z"
       }
   auth: inherit
@@ -30,13 +30,13 @@ runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "400"
-    - expression: res.body.error
+      value: "201"
+    - expression: res.body.duplicate
       operator: eq
-      value: invalid_team
-    - expression: res.body.message
+      value: "false"
+    - expression: res.body.encounter.turns
       operator: eq
-      value: History requires three distinct catalog cards
+      value: "0"
 
 settings:
   encodeUrl: true

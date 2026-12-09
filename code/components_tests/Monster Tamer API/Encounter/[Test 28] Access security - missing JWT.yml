@@ -1,11 +1,16 @@
 info:
-  name: '[Encounter - Test 17] Access security - missing service credentials'
+  name: '[Test 28] Access security - missing JWT'
   type: http
-  seq: 17
+  seq: 28
 http:
   method: GET
   url: '{{encounterUrl}}/players/{{test-player-Id}}/encounters'
   auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
 runtime:
   assertions:
   - expression: res.status

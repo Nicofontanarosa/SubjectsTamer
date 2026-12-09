@@ -1,7 +1,7 @@
 info:
-  name: "[Encounter - Test 4] Duplicate Encounter idempotently"
+  name: "[Test 3] Create valid encounter with required fields"
   type: http
-  seq: 4
+  seq: 3
 
 http:
   method: POST
@@ -10,15 +10,15 @@ http:
     type: json
     data: |-
       {
-        "battleId": "seed-battle-01",
+        "battleId": "encounter-valid-01",
         "playerId": "{{test-player-Id}}",
         "bossId": "computer-science-foundations",
         "teamUsed": ["linear-algebra", "computer-science-lab-ii", "operations-research"],
         "result": "win",
-        "outcome": "Victory by knockout",
+        "outcome": "victory",
         "turns": 5,
-        "startedAt": "2026-11-17T11:55:00Z",
-        "timestamp": "2026-11-17T12:00:00Z"
+        "startedAt": "2026-11-17T09:55:00Z",
+        "timestamp": "2026-11-17T10:00:00Z"
       }
   auth: inherit
   headers:
@@ -31,22 +31,28 @@ runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "200"
+      value: "201"
     - expression: res.body.duplicate
       operator: eq
-      value: "true"
+      value: "false"
     - expression: res.body.encounter.battleId
       operator: eq
-      value: seed-battle-01
+      value: encounter-valid-01
     - expression: res.body.encounter.result
       operator: eq
       value: win
     - expression: res.body.encounter.outcome
       operator: eq
-      value: Victory by knockout
+      value: victory
     - expression: res.body.encounter.turns
       operator: eq
       value: "5"
+    - expression: res.body.encounter.startedAt
+      operator: eq
+      value: "2026-11-17T09:55:00Z"
+    - expression: res.body.encounter.completedAt
+      operator: eq
+      value: "2026-11-17T10:00:00Z"
 
 settings:
   encodeUrl: true

@@ -1,7 +1,7 @@
 info:
-  name: "[Encounter - Test 12] Reject encounter with negative turns count"
+  name: "[Test 14] Reject negative, non-integer, or boolean turns"
   type: http
-  seq: 12
+  seq: 14
 
 http:
   method: POST

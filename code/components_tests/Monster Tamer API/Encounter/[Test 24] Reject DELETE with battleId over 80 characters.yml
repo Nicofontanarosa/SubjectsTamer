@@ -1,15 +1,11 @@
 info:
-  name: "[Encounter - Test 15] Reject invalid pagination - limit below minimum"
+  name: "[Test 24] Reject DELETE with battleId over 80 characters"
   type: http
-  seq: 15
+  seq: 24
 
 http:
-  method: GET
-  url: "{{encounterUrl}}/players/{{test-player-Id}}/encounters?limit=0"
-  params:
-    - name: limit
-      value: "0"
-      type: query
+  method: DELETE
+  url: "{{encounterUrl}}/internal/players/{{test-player-Id}}/encounters/123456789012345678901234567890123456789012345678901234567890123456789012345678901"
   auth: inherit
   headers:
     - name: X-Service-Caller
@@ -24,10 +20,7 @@ runtime:
       value: "400"
     - expression: res.body.error
       operator: eq
-      value: invalid_pagination
-    - expression: res.body.message
-      operator: eq
-      value: Limit must be 1-100 and offset cannot be negative
+      value: invalid_battle
 
 settings:
   encodeUrl: true

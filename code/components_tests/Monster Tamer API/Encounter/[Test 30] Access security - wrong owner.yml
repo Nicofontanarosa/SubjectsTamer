@@ -1,10 +1,10 @@
 info:
-  name: '[Encounter - Test 23] Access security - valid JWT reaches application'
+  name: '[Test 30] Access security - wrong owner'
   type: http
-  seq: 23
+  seq: 30
 http:
   method: GET
-  url: '{{encounterUrl}}/players/{{test-player-Id}}/encounters'
+  url: '{{encounterUrl}}/players/test-player-secondary/encounters'
   auth: inherit
   headers:
   - name: X-Service-Caller
@@ -17,7 +17,10 @@ runtime:
   assertions:
   - expression: res.status
     operator: eq
-    value: '200'
+    value: '403'
+  - expression: res.body.error
+    operator: eq
+    value: forbidden
 settings:
   encodeUrl: true
   timeout: 0

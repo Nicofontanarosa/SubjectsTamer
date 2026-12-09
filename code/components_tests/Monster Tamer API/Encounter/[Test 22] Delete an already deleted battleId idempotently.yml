@@ -1,11 +1,11 @@
 info:
-  name: "[Encounter - Test 16] Delete all encounters for a player"
+  name: "[Test 22] Delete an already deleted battleId idempotently"
   type: http
-  seq: 16
+  seq: 22
 
 http:
   method: DELETE
-  url: "{{encounterUrl}}/internal/players/{{test-player-Id}}/encounters"
+  url: "{{encounterUrl}}/internal/players/{{test-player-Id}}/encounters/encounter-valid-01"
   auth: inherit
   headers:
     - name: X-Service-Caller

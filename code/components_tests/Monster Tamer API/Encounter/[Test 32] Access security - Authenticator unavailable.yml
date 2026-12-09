@@ -1,7 +1,7 @@
 info:
-  name: '[Encounter - Test 18] Access security - missing JWT'
+  name: '[Test 32] Access security - Authenticator unavailable'
   type: http
-  seq: 18
+  seq: 32
 http:
   method: GET
   url: '{{encounterUrl}}/players/{{test-player-Id}}/encounters'
@@ -11,14 +11,16 @@ http:
     value: gateway
   - name: X-Service-Token
     value: component-test-only
+  - name: Authorization
+    value: Bearer component-auth-unavailable
 runtime:
   assertions:
   - expression: res.status
     operator: eq
-    value: '401'
+    value: '503'
   - expression: res.body.error
     operator: eq
-    value: unauthorized
+    value: auth_unavailable
 settings:
   encodeUrl: true
   timeout: 0

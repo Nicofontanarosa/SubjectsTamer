@@ -2,7 +2,7 @@
 # Come: Invia nuovamente POST /battles per lo stesso player; Encounter accetta il tentativo.
 # Collegato: Quarto passaggio dello scenario 13; dipende dai fallimenti verificati da GM 29 e GM 30.
 info:
-  name: GM 31 - POST /battles - scenario 4 - 201 history synchronized and new battle created
+  name: GM 31 - POST /battles - scenario 13 - 201 history synchronized and new battle created
   type: http
   seq: 31
 

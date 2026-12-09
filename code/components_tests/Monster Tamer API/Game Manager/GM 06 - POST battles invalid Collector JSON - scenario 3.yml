@@ -2,7 +2,7 @@
 # Come: Lo stub restituisce HTTP 200 con JSON malformato; atteso HTTP 502 / team_unavailable.
 # Collegato: Variante 3 dello scenario 3; GM 07 verifica una struttura JSON decodificabile ma non valida.
 info:
-  name: GM 06 - POST /battles - scenario 2 - 502 invalid Collector JSON
+  name: GM 06 - POST /battles - scenario 3 - 502 invalid Collector JSON
   type: http
   seq: 6
 

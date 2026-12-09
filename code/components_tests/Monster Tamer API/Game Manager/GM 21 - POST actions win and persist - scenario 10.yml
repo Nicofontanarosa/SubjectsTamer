@@ -2,7 +2,7 @@
 # Come: Attacca nella battaglia preparata da GM 20; controlla HTTP 200, vittoria, finalizzazione, ricompensa attesa, turno completo e ripristino degli HP.
 # Collegato: Dipende da GM 20; Collector ed Encounter devono accettare le scritture.
 info:
-  name: GM 21 - POST /battles/{battleId}/actions - scenario 1 - 200 win reward and history saved
+  name: GM 21 - POST /battles/{battleId}/actions - scenario 10 - 200 win reward and history saved
   type: http
   seq: 21
 

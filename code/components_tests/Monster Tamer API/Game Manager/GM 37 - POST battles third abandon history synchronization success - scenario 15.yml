@@ -2,7 +2,7 @@
 # Come: Invia nuovamente POST /battles per lo stesso player; Encounter accetta il tentativo.
 # Collegato: Quarto passaggio dello scenario 15; dipende dai fallimenti verificati da GM 35 e GM 36.
 info:
-  name: GM 37 - POST /battles - scenario 6 - 201 abandoned history synchronized and new battle created
+  name: GM 37 - POST /battles - scenario 15 - 201 abandoned history synchronized and new battle created
   type: http
   seq: 37
 

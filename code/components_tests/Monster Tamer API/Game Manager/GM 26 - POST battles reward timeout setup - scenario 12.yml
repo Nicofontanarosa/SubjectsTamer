@@ -2,7 +2,7 @@
 # Come: Crea una battaglia per il profilo reward-timeout e conserva il battleId.
 # Collegato: Primo passaggio dello scenario 12; GM 27 provoca il timeout.
 info:
-  name: GM 26 - POST /battles - scenario 3 - 201 reward timeout setup
+  name: GM 26 - POST /battles - scenario 12 - 201 reward timeout setup
   type: http
   seq: 26
 

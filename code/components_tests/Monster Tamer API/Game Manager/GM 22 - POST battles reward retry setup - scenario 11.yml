@@ -2,7 +2,7 @@
 # Come: Crea la battaglia per il profilo reward-retry e conserva il battleId.
 # Collegato: Primo passaggio dello scenario 11; GM 23 provoca il primo errore, GM 24 e GM 25 eseguono i retry successivi.
 info:
-  name: GM 22 - POST /battles - scenario 2 - 201 reward retry setup
+  name: GM 22 - POST /battles - scenario 11 - 201 reward retry setup
   type: http
   seq: 22
 

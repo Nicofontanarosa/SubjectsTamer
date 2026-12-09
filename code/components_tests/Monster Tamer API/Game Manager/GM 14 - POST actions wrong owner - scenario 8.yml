@@ -2,7 +2,7 @@
 # Come: Usa il battleId preparato da GM 13 ma invia un altro playerId; attesi HTTP 403 / forbidden.
 # Collegato: Dipende dalla battaglia preparata da GM 13 nello scenario 8.
 info:
-  name: GM 14 - POST /battles/{battleId}/actions - scenario 3 - 403 wrong owner
+  name: GM 14 - POST /battles/{battleId}/actions - scenario 8 - 403 wrong owner
   type: http
   seq: 14
 

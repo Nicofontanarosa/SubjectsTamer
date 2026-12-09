@@ -2,7 +2,7 @@
 # Come: Crea una battaglia per history-abandon-retry e salva il battleId.
 # Collegato: Primo passaggio dello scenario 15; GM 35 provoca il primo errore, GM 36 e GM 37 eseguono i retry.
 info:
-  name: GM 34 - POST /battles - scenario 6 - 201 abandon history setup
+  name: GM 34 - POST /battles - scenario 15 - 201 abandon history retry setup
   type: http
   seq: 34
 

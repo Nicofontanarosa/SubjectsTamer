@@ -2,7 +2,7 @@
 # Come: Invia abandon senza playerId sulla battaglia preparata da GM 13; attesi HTTP 400 / invalid_player.
 # Collegato: Dipende da GM 13; fa parte delle validazioni dello scenario 8.
 info:
-  name: GM 15 - POST /battles/{battleId}/actions - scenario 2 - 400 missing playerId
+  name: GM 15 - POST /battles/{battleId}/actions - scenario 8 - 400 missing playerId
   type: http
   seq: 15
 

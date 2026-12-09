@@ -2,7 +2,7 @@
 # Come: Ripete POST /battles per delete-player e controlla HTTP 201 e un battleId diverso da quello creato da GM 38.
 # Collegato: Terzo passaggio dello scenario 16; dipende da GM 38 e GM 39; GM 41 cancella anche la nuova battaglia.
 info:
-  name: GM 40 - POST /battles - scenario 1 - 201 new battle after deletion
+  name: GM 40 - POST /battles - scenario 16 - 201 new battle after deletion
   type: http
   seq: 40
 

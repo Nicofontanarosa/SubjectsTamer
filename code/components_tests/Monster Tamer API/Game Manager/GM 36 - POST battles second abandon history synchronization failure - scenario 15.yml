@@ -2,7 +2,7 @@
 # Come: Invia POST /battles per lo stesso player; Encounter rifiuta ancora il tentativo.
 # Collegato: Terzo passaggio dello scenario 15; GM 37 esegue il terzo tentativo.
 info:
-  name: GM 36 - POST /battles - scenario 6 - 503 second abandon history synchronization failure
+  name: GM 36 - POST /battles - scenario 15 - 503 second abandon history synchronization failure
   type: http
   seq: 36
 

@@ -2,7 +2,7 @@
 # Come: Crea una battaglia per history-retry e salva battleId e bossId.
 # Collegato: Primo passaggio dello scenario 13; GM 29 provoca il primo errore, GM 30 e GM 31 eseguono i retry.
 info:
-  name: GM 28 - POST /battles - scenario 4 - 201 history retry setup
+  name: GM 28 - POST /battles - scenario 13 - 201 history retry setup
   type: http
   seq: 28
 

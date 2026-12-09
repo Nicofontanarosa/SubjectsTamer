@@ -2,7 +2,7 @@
 # Come: Lo stub restituisce HTTP 503 per il caricamento del team; il Game Manager deve restituire HTTP 409 / team_unavailable.
 # Collegato: Variante 1 dello scenario 3; GM 05-07 coprono timeout e risposte Collector non valide.
 info:
-  name: GM 04 - POST /battles - scenario 2 - 409 Collector rejects team
+  name: GM 04 - POST /battles - scenario 3 - 409 Collector rejects team
   type: http
   seq: 4
 

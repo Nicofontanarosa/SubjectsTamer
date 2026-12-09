@@ -2,7 +2,7 @@
 # Come: Invia actionType=dance; attesi HTTP 400 / invalid_action.
 # Collegato: Scenario 7; test autonomo.
 info:
-  name: GM 12 - POST /battles/{battleId}/actions - scenario 2 - 400 invalid action
+  name: GM 12 - POST /battles/{battleId}/actions - scenario 7 - 400 invalid action
   type: http
   seq: 12
 

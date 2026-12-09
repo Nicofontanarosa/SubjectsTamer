@@ -2,7 +2,7 @@
 # Come: Invia nuovamente POST /battles per lo stesso player; Collector accetta il tentativo e il GM consente la nuova partita.
 # Collegato: Quarto passaggio dello scenario 11; dipende dai fallimenti verificati da GM 23 e GM 24.
 info:
-  name: GM 25 - POST /battles - scenario 2 - 201 reward synchronized and new battle created
+  name: GM 25 - POST /battles - scenario 11 - 201 reward synchronized and new battle created
   type: http
   seq: 25
 

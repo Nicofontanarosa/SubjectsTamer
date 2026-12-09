@@ -1,8 +1,8 @@
 # Scopo: Verifica il timeout di Collector durante la persistenza della ricompensa.
-# Come: Conclude la battaglia preparata da GM 26 mentre Collector supera il timeout del Game Manager; verifica HTTP 502 / reward_unavailable.
+# Come: Conclude la battaglia preparata da GM 26 mentre Collector supera il timeout del Game Manager; verifica HTTP 503 / synchronization_pending.
 # Collegato: Secondo passaggio dello scenario 12; dipende da GM 26.
 info:
-  name: GM 27 - POST /battles/{battleId}/actions - scenario 3 - 503 reward timeout
+  name: GM 27 - POST /battles/{battleId}/actions - scenario 12 - 503 reward timeout
   type: http
   seq: 27
 

@@ -2,7 +2,7 @@
 # Come: Ripete POST /battles per lo stesso giocatore e controlla HTTP 200 e lo stesso battleId salvato da GM 09.
 # Collegato: Secondo passaggio dello scenario 5; dipende da GM 09.
 info:
-  name: GM 10 - POST /battles - scenario 4 - 200 existing battle resumed
+  name: GM 10 - POST /battles - scenario 5 - 200 existing battle resumed
   type: http
   seq: 10
 

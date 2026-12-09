@@ -2,7 +2,7 @@
 # Come: Invia un oggetto JSON vuoto e controlla HTTP 400 / invalid_player.
 # Collegato: Variante dello scenario 2; GM 03 prova un playerId numerico e GM 43 una stringa vuota.
 info:
-  name: GM 02 - POST /battles - scenario 1 - 400 missing playerId
+  name: GM 02 - POST /battles - scenario 2 - 400 missing playerId
   type: http
   seq: 2
 

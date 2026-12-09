@@ -2,7 +2,7 @@
 # Come: Lo stub restituisce un campo team con forma non valida; atteso HTTP 502 / team_unavailable.
 # Collegato: Variante 4 dello scenario 3; GM 06 verifica il JSON malformato.
 info:
-  name: GM 07 - POST /battles - scenario 2 - 502 invalid Collector shape
+  name: GM 07 - POST /battles - scenario 3 - 502 invalid Collector shape
   type: http
   seq: 7
 

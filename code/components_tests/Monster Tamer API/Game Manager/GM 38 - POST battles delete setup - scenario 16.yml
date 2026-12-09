@@ -2,7 +2,7 @@
 # Come: Avvia una battaglia per delete-player e conserva il battleId.
 # Collegato: Primo passaggio dello scenario 16; GM 39 cancella la battaglia, GM 40 verifica la ricreazione e GM 41 l'idempotenza.
 info:
-  name: GM 38 - POST /battles - scenario 1 - 201 delete setup created
+  name: GM 38 - POST /battles - scenario 16 - 201 delete setup created
   type: http
   seq: 38
 

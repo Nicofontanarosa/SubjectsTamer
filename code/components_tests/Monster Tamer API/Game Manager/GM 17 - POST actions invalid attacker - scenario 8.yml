@@ -2,7 +2,7 @@
 # Come: Invia un moveId estraneo alla squadra della battaglia preparata da GM 13; attesi HTTP 400 / invalid_attacker.
 # Collegato: Dipende da GM 13; GM 16 e GM 44 coprono moveId mancante e vuoto.
 info:
-  name: GM 17 - POST /battles/{battleId}/actions - scenario 2 - 400 invalid attacker
+  name: GM 17 - POST /battles/{battleId}/actions - scenario 8 - 400 invalid attacker
   type: http
   seq: 17
 

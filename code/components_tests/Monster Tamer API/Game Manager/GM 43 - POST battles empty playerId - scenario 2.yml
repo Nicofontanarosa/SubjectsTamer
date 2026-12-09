@@ -2,7 +2,7 @@
 # Come: Invia playerId vuoto e controlla HTTP 400 / invalid_player.
 # Collegato: Variante dello scenario 2; GM 02 copre il campo mancante e GM 03 il tipo errato.
 info:
-  name: GM 43 - POST /battles - scenario 1 - 400 empty playerId
+  name: GM 43 - POST /battles - scenario 2 - 400 empty playerId
   type: http
   seq: 43
 

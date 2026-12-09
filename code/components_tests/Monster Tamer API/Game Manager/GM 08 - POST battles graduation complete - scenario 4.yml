@@ -2,7 +2,7 @@
 # Come: Lo stub restituisce tutte le carte del catalogo come già possedute; atteso HTTP 409 / graduated.
 # Collegato: Scenario 4; test autonomo.
 info:
-  name: GM 08 - POST /battles - scenario 3 - 409 graduation complete
+  name: GM 08 - POST /battles - scenario 4 - 409 graduation complete
   type: http
   seq: 8
 

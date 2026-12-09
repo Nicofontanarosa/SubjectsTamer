@@ -2,7 +2,7 @@
 # Come: Il proprietario abbandona la battaglia preparata da GM 13; verifica HTTP 200, esito loss, outcome abandoned, finalized=true e turno complete.
 # Collegato: Scenario 9; riutilizza la battaglia di GM 13 e prepara la ripetizione verificata da GM 19.
 info:
-  name: GM 18 - POST /battles/{battleId}/actions - scenario 4 - 200 abandoned and finalized
+  name: GM 18 - POST /battles/{battleId}/actions - scenario 9 - 200 abandoned and finalized
   type: http
   seq: 18
 

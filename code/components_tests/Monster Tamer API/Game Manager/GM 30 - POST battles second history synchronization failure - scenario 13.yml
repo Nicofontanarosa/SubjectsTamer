@@ -2,7 +2,7 @@
 # Come: Invia POST /battles per lo stesso player; Encounter rifiuta ancora il tentativo.
 # Collegato: Terzo passaggio dello scenario 13; GM 31 esegue il terzo tentativo.
 info:
-  name: GM 30 - POST /battles - scenario 4 - 503 second history synchronization failure
+  name: GM 30 - POST /battles - scenario 13 - 503 second history synchronization failure
   type: http
   seq: 30
 

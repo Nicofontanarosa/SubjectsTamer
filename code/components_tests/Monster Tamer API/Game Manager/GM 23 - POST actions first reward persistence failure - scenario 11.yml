@@ -1,8 +1,8 @@
 # Scopo: Verifica il primo errore temporaneo nel salvataggio della ricompensa dopo la vittoria.
-# Come: Conclude la battaglia preparata da GM 22; Collector rifiuta il primo tentativo e il GM restituisce HTTP 502 / reward_unavailable.
+# Come: Conclude la battaglia preparata da GM 22; Collector rifiuta il primo tentativo e il GM restituisce HTTP 503 / synchronization_pending.
 # Collegato: Secondo passaggio dello scenario 11; GM 24 e GM 25 ritentano con POST /battles.
 info:
-  name: GM 23 - POST /battles/{battleId}/actions - scenario 2 - 503 first reward synchronization failure
+  name: GM 23 - POST /battles/{battleId}/actions - scenario 11 - 503 first reward synchronization failure
   type: http
   seq: 23
 

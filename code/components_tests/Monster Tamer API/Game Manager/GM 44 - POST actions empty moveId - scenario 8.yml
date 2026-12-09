@@ -2,7 +2,7 @@
 # Come: Invia un moveId vuoto sulla battaglia attiva preparata da GM 13; atteso HTTP 400 / invalid_attacker.
 # Collegato: Dipende da GM 13; completa le validazioni dello scenario 8 insieme a GM 14-17.
 info:
-  name: GM 44 - POST /battles/{battleId}/actions - scenario 2 - 400 empty moveId
+  name: GM 44 - POST /battles/{battleId}/actions - scenario 8 - 400 empty moveId
   type: http
   seq: 44
 

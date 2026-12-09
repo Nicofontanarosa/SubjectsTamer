@@ -2,7 +2,7 @@
 # Come: Invia un'azione abandon valida verso un ID non creato e controlla HTTP 404 / battle_not_found.
 # Collegato: Scenario 6; test autonomo.
 info:
-  name: GM 11 - POST /battles/{battleId}/actions - scenario 1 - 404 missing battle
+  name: GM 11 - POST /battles/{battleId}/actions - scenario 6 - 404 missing battle
   type: http
   seq: 11
 

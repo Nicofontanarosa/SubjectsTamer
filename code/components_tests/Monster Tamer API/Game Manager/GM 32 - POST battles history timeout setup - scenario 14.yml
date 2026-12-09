@@ -2,7 +2,7 @@
 # Come: Crea una battaglia per history-timeout e conserva il battleId.
 # Collegato: Primo passaggio dello scenario 14; GM 33 provoca il timeout.
 info:
-  name: GM 32 - POST /battles - scenario 5 - 201 history timeout setup
+  name: GM 32 - POST /battles - scenario 14 - 201 history timeout setup
   type: http
   seq: 32
 

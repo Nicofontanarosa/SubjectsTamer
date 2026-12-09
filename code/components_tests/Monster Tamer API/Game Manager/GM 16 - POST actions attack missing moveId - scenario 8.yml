@@ -2,7 +2,7 @@
 # Come: Invia attack senza moveId sulla battaglia preparata da GM 13; attesi HTTP 400 / invalid_action.
 # Collegato: Dipende da GM 13; GM 17 e GM 44 coprono moveId estraneo e vuoto.
 info:
-  name: GM 16 - POST /battles/{battleId}/actions - scenario 2 - 400 attack missing moveId
+  name: GM 16 - POST /battles/{battleId}/actions - scenario 8 - 400 attack missing moveId
   type: http
   seq: 16
 

@@ -2,7 +2,7 @@
 # Come: Crea un team di test valido e salva battleId e bossId restituiti dal Game Manager.
 # Collegato: Primo passaggio dello scenario 10; GM 21 esegue la vittoria e verifica le persistenze.
 info:
-  name: GM 20 - POST /battles - scenario 1 - 201 win battle created
+  name: GM 20 - POST /battles - scenario 10 - 201 win battle created
   type: http
   seq: 20
 

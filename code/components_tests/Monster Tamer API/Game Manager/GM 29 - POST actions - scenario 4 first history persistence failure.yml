@@ -1,0 +1,40 @@
+# Scopo: verifica che la vittoria venga conservata ma la prima registrazione Encounter fallisca.
+# Come: conclude la battaglia preparata da GM 28; Encounter risponde 503 al primo tentativo.
+# Collegato: primo passaggio dello scenario history-retry; GM 30 e GM 31 ritentano con POST /battles.
+info:
+  name: GM 29 - POST /battles/{battleId}/actions - scenario 4 - 503 first history synchronization failure
+  type: http
+  seq: 29
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmHistoryRetryBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "attack",
+        "moveId": "programming-algorithms",
+        "playerId": "history-retry"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "503"
+    - expression: res.body.error
+      operator: eq
+      value: synchronization_pending
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

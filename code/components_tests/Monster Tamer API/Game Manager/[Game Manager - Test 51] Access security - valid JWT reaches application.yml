@@ -1,11 +1,18 @@
 info:
-  name: '[Game Manager - Test 42] Access security - missing service credentials'
+  name: '[Game Manager - Test 51] Access security - valid JWT reaches application'
   type: http
-  seq: 42
+  seq: 51
 http:
   method: POST
   url: '{{gameManagerUrl}}/battles'
   auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
+  - name: Authorization
+    value: Bearer component-player-token
   body:
     type: json
     data: '{}'
@@ -13,10 +20,10 @@ runtime:
   assertions:
   - expression: res.status
     operator: eq
-    value: '401'
+    value: '400'
   - expression: res.body.error
     operator: eq
-    value: unauthorized
+    value: invalid_player
 settings:
   encodeUrl: true
   timeout: 0

@@ -58,7 +58,7 @@ paths:
         "400": { description: "Invalid action, player ID, or attacker" }
         "403": { description: Service access denied or battle belongs to another player }
         "404": { description: Battle is missing or expired }
-        "409": { description: Not the player's turn }
+        "409": { description: Not the player's turn NOT USED}
         "502": { description: A permanent downstream error cancelled the battle; any completed operation was compensated when possible }
         "503": { description: Authenticator unavailable or Reward or history synchronization is temporarily incomplete; retry later and do not start another battle for this player }
         "401": { description: Missing or invalid service credentials or session }

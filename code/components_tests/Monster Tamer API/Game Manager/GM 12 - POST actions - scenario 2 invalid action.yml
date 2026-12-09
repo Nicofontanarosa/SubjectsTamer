@@ -1,6 +1,6 @@
 # Scopo: verifica il rifiuto di un actionType non supportato.
 # Come: invia actionType dance e controlla HTTP 400 / invalid_action.
-# Collegato: indipendente; GM 15-17 verificano campi e attaccante non validi.
+# Collegato: indipendente; GM 12-17 verificano campi e attaccante non validi.
 info:
   name: GM 12 - POST /battles/{battleId}/actions - scenario 2 - 400 invalid action
   type: http

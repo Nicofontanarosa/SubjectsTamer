@@ -1,7 +1,7 @@
 info:
-  name: '[Game Manager - Test 48] Access security - valid JWT reaches application'
+  name: '[Game Manager - Test 52] Access security - valid JWT creates own battle'
   type: http
-  seq: 48
+  seq: 52
 http:
   method: POST
   url: '{{gameManagerUrl}}/battles'
@@ -15,15 +15,20 @@ http:
     value: Bearer component-player-token
   body:
     type: json
-    data: '{}'
+    data: "{\n  \"playerId\": \"{{test-player-Id}}\"\n}"
 runtime:
   assertions:
   - expression: res.status
     operator: eq
-    value: '400'
-  - expression: res.body.error
+    value: '201'
+  - expression: res.body.playerId
     operator: eq
-    value: invalid_player
+    value: '{{test-player-Id}}'
+  - expression: res.body.status
+    operator: eq
+    value: in_progress
+  - expression: res.body.battleId
+    operator: isNotEmpty
 settings:
   encodeUrl: true
   timeout: 0

@@ -1,6 +1,6 @@
 # Scopo: verifica il 404 per un battleId inesistente.
 # Come: invia un'azione abandon valida verso un ID non creato e controlla battle_not_found.
-# Collegato: indipendente; GM 18-19 coprono battaglie esistenti e finalizzate.
+# Collegato: indipendente; GM 11-19 coprono battaglie esistenti e finalizzate.
 info:
   name: GM 11 - POST /battles/{battleId}/actions - scenario 1 - 404 missing battle
   type: http

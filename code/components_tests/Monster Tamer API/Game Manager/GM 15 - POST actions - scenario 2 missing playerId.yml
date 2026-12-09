@@ -1,6 +1,6 @@
 # Scopo: verifica che ogni azione richieda playerId.
-# Come: invia abandon senza playerId sulla battaglia di GM 13; atteso 400 / invalid_player.
-# Collegato: scenario 2; usa la battaglia preparata da GM 13, condivisa con GM 14 e GM 16-19.
+# Come: invia abandon senza playerId sulla battaglia di GM 15; atteso 400 / invalid_player.
+# Collegato: scenario 2; usa la battaglia preparata da GM 15, condivisa con GM 15 e GM 15-19.
 info:
   name: GM 15 - POST /battles/{battleId}/actions - scenario 2 - 400 missing playerId
   type: http

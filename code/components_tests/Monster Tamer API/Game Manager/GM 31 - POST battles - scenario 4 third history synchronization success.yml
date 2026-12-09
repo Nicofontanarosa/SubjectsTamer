@@ -1,0 +1,38 @@
+# Scopo: verifica che la nuova partita venga creata dopo il completamento della sincronizzazione Encounter.
+# Come: invia nuovamente POST /battles per lo stesso player; Encounter accetta il terzo tentativo.
+# Collegato: terzo passaggio dello scenario history-retry; dipende dai fallimenti GM 29 e GM 30.
+info:
+  name: GM 31 - POST /battles - scenario 4 - 201 history synchronized and new battle created
+  type: http
+  seq: 31
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "history-retry"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("creates a new battle after history synchronization succeeds", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body.status).to.equal("in_progress");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

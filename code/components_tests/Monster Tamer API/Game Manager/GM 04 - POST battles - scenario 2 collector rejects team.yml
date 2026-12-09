@@ -1,6 +1,6 @@
 # Scopo: verifica la traduzione di una risposta negativa del Collector.
 # Come: il playerId seleziona nello stub una risposta team 503; il GM deve restituire 409.
-# Collegato: variante 1 dello scenario 2; GM 05-07 verificano timeout e risposte Collector non valide.
+# Collegato: variante 1 dello scenario 2; GM 04-07 verificano timeout e risposte Collector non valide.
 info:
   name: GM 04 - POST /battles - scenario 2 - 409 Collector rejects team
   type: http

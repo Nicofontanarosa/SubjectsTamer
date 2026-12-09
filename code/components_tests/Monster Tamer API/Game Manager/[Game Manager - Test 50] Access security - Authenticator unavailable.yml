@@ -1,7 +1,7 @@
 info:
-  name: '[Game Manager - Test 43] Access security - missing JWT'
+  name: '[Game Manager - Test 50] Access security - Authenticator unavailable'
   type: http
-  seq: 43
+  seq: 50
 http:
   method: POST
   url: '{{gameManagerUrl}}/battles'
@@ -11,6 +11,8 @@ http:
     value: gateway
   - name: X-Service-Token
     value: component-test-only
+  - name: Authorization
+    value: Bearer component-auth-unavailable
   body:
     type: json
     data: '{}'
@@ -18,10 +20,10 @@ runtime:
   assertions:
   - expression: res.status
     operator: eq
-    value: '401'
+    value: '503'
   - expression: res.body.error
     operator: eq
-    value: unauthorized
+    value: auth_unavailable
 settings:
   encodeUrl: true
   timeout: 0

@@ -1,6 +1,6 @@
 # Scopo: verifica la gestione del timeout durante il caricamento del team.
 # Come: il playerId fa ritardare la risposta dello stub oltre il timeout del GM; atteso 502.
-# Collegato: variante 2 dello scenario 2; GM 04, GM 06 e GM 07 verificano altri esiti del Collector.
+# Collegato: variante 2 dello scenario 2; GM 05, GM 05 e GM 05 verificano altri esiti del Collector.
 info:
   name: GM 05 - POST /battles - scenario 2 - 502 Collector timeout
   type: http

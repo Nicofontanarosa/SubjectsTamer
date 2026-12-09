@@ -1,6 +1,6 @@
 # Scopo: verifica vittoria, ricompensa, guarigione del team e finalizzazione.
-# Come: attacca con la carta ad alto attacco del team preparato da GM 20; controlla HTTP 200 e stato.
-# Collegato: variante 2 dello scenario 1; dipende da GM 20 e usa persistenze positive di Collector ed Encounter.
+# Come: attacca con la carta ad alto attacco del team preparato da GM 21; controlla HTTP 200 e stato.
+# Collegato: variante 2 dello scenario 1; dipende da GM 21 e usa persistenze positive di Collector ed Encounter.
 info:
   name: GM 21 - POST /battles/{battleId}/actions - scenario 1 - 200 win reward and history saved
   type: http

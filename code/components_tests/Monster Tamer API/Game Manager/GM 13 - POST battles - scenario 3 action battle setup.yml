@@ -1,6 +1,6 @@
 # Scopo: prepara una battaglia attiva per le prove di validazione delle azioni.
 # Come: avvia una battaglia valida e salva il battleId per le richieste successive.
-# Collegato: prepara la battaglia condivisa dagli scenari 2-4, usata da GM 14-19; GM 41 usa quella di GM 09.
+# Collegato: prepara la battaglia condivisa dagli scenari 2-4, usata da GM 13-19; GM 13 usa quella di GM 13.
 info:
   name: GM 13 - POST /battles - scenario 3 - 201 action battle created
   type: http

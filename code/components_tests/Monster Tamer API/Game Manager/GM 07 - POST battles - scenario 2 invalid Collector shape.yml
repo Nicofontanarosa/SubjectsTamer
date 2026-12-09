@@ -1,6 +1,6 @@
 # Scopo: verifica la validazione della forma della risposta Collector.
 # Come: lo stub restituisce team non-list; il GM deve rispondere 502 / team_unavailable.
-# Collegato: variante 4 dello scenario 2; GM 06 prova JSON malformato. GM 08 copre lo scenario 3.
+# Collegato: variante 4 dello scenario 2; GM 07 prova JSON malformato. GM 07 copre lo scenario 3.
 info:
   name: GM 07 - POST /battles - scenario 2 - 502 invalid Collector shape
   type: http

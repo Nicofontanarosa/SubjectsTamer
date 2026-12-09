@@ -1,6 +1,6 @@
 # Scopo: prepara lo stato per simulare un errore temporaneo di salvataggio ricompensa.
 # Come: crea la battaglia per reward-retry e conserva il battleId.
-# Collegato: variante 1 dello scenario 2; GM 23 induce il primo errore Collector e GM 24 ritenta.
+# Collegato: variante 1 dello scenario 2; GM 23 induce il primo errore Collector; GM 24 e GM 25 verificano i due tentativi successivi.
 info:
   name: GM 22 - POST /battles - scenario 2 - 201 reward retry setup
   type: http

@@ -1,6 +1,6 @@
 # Scopo: verifica che playerId debba essere una stringa non vuota.
 # Come: invia playerId numerico e controlla HTTP 400 / invalid_player.
-# Collegato: variante 2 dello scenario 1; GM 02 prova il campo mancante e GM 40 il valore vuoto.
+# Collegato: variante 2 dello scenario 1; GM 03 prova il campo mancante e GM 03 il valore vuoto.
 info:
   name: GM 03 - POST /battles - scenario 1 - 400 invalid playerId type
   type: http

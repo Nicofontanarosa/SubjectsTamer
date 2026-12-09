@@ -1,6 +1,6 @@
 # Scopo: verifica abbandono, perdita e finalizzazione della battaglia.
 # Come: invia abandon con il proprietario corretto e controlla result, outcome e finalized.
-# Collegato: variante 1 dello scenario 4; conclude la battaglia di GM 13 e GM 19 ripete l'azione.
+# Collegato: variante 1 dello scenario 4; conclude la battaglia di GM 18 e GM 18 ripete l'azione.
 info:
   name: GM 18 - POST /battles/{battleId}/actions - scenario 4 - 200 abandoned and finalized
   type: http

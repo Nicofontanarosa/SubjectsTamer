@@ -1,7 +1,7 @@
 info:
-  name: '[Game Manager - Test 44] Access security - inactive JWT'
+  name: '[Game Manager - Test 46] Access security - missing JWT'
   type: http
-  seq: 44
+  seq: 46
 http:
   method: POST
   url: '{{gameManagerUrl}}/battles'
@@ -11,8 +11,6 @@ http:
     value: gateway
   - name: X-Service-Token
     value: component-test-only
-  - name: Authorization
-    value: Bearer component-invalid-token
   body:
     type: json
     data: '{}'

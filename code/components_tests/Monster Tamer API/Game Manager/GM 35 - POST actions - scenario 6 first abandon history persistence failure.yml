@@ -1,0 +1,39 @@
+# Scopo: verifica che il primo salvataggio Encounter di un abbandono fallisca.
+# Come: invia abandon sulla battaglia preparata da GM 34; Encounter risponde 503.
+# Collegato: primo passaggio dello scenario abandon-history-retry; GM 36 e GM 37 ritentano con POST /battles.
+info:
+  name: GM 35 - POST /battles/{battleId}/actions - scenario 6 - 503 first abandon history synchronization failure
+  type: http
+  seq: 35
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmAbandonRetryBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "abandon",
+        "playerId": "history-abandon-retry"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "503"
+    - expression: res.body.error
+      operator: eq
+      value: synchronization_pending
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

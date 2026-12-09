@@ -1,0 +1,38 @@
+# Scopo: verifica che, completata la sincronizzazione, il Game Manager consenta una nuova partita.
+# Come: invia nuovamente POST /battles per lo stesso player; Collector accetta il terzo tentativo.
+# Collegato: terzo passaggio dello scenario reward-retry; dipende dai fallimenti GM 23 e GM 24.
+info:
+  name: GM 25 - POST /battles - scenario 2 - 201 reward synchronized and new battle created
+  type: http
+  seq: 25
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "reward-retry"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("creates a new battle after reward synchronization succeeds", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body.status).to.equal("in_progress");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

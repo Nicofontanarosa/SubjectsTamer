@@ -1,6 +1,6 @@
 # Scopo: verifica che una battaglia attiva venga ripresa, non duplicata.
-# Come: ripete POST /battles per resume-player e confronta battleId con GM 09.
-# Collegato: variante 2 dello scenario 4; dipende dalla battaglia creata da GM 09, riusata anche da GM 41.
+# Come: ripete POST /battles per resume-player e confronta battleId con GM 10.
+# Collegato: variante 2 dello scenario 4; dipende dalla battaglia creata da GM 10, riusata anche da GM 10.
 info:
   name: GM 10 - POST /battles - scenario 4 - 200 existing battle resumed
   type: http

@@ -1,0 +1,43 @@
+# Scopo: Prepara una battaglia che può essere vinta con un singolo attacco.
+# Come: Crea un team di test valido e salva battleId e bossId restituiti dal Game Manager.
+# Collegato: Primo passaggio dello scenario 10; GM 21 esegue la vittoria e verifica le persistenze.
+info:
+  name: GM 20 - POST /battles - scenario 1 - 201 win battle created
+  type: http
+  seq: 20
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "win-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("gmWinBattleId", res.body.battleId);
+        bru.setVar("gmWinningBossId", res.body.boss.id);
+    - type: tests
+      code: |-
+        test("creates an in-progress battle for the win scenario", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body.status).to.equal("in_progress");
+          expect(res.body.team).to.have.length(3);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -1,0 +1,39 @@
+# Scopo: Verifica che un giocatore diverso dal proprietario non possa agire sulla battaglia.
+# Come: Usa il battleId preparato da GM 13 ma invia un altro playerId; attesi HTTP 403 / forbidden.
+# Collegato: Dipende dalla battaglia preparata da GM 13 nello scenario 8.
+info:
+  name: GM 14 - POST /battles/{battleId}/actions - scenario 3 - 403 wrong owner
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmActionBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "abandon",
+        "playerId": "another-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"
+    - expression: res.body.error
+      operator: eq
+      value: forbidden
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

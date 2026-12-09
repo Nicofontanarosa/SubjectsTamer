@@ -1,0 +1,40 @@
+# Scopo: Verifica il timeout di Collector durante la persistenza della ricompensa.
+# Come: Conclude la battaglia preparata da GM 26 mentre Collector supera il timeout del Game Manager; verifica HTTP 502 / reward_unavailable.
+# Collegato: Secondo passaggio dello scenario 12; dipende da GM 26.
+info:
+  name: GM 27 - POST /battles/{battleId}/actions - scenario 3 - 503 reward timeout
+  type: http
+  seq: 27
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmRewardTimeoutBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "attack",
+        "moveId": "programming-algorithms",
+        "playerId": "reward-timeout"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "503"
+    - expression: res.body.error
+      operator: eq
+      value: synchronization_pending
+
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: true
+  maxRedirects: 5

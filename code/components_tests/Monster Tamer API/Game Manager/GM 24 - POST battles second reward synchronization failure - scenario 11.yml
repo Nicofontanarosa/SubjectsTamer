@@ -1,0 +1,38 @@
+# Scopo: Verifica che una nuova partita resti bloccata dopo il secondo fallimento della sincronizzazione della ricompensa.
+# Come: Invia POST /battles per lo stesso player; Collector rifiuta ancora il tentativo.
+# Collegato: Terzo passaggio dello scenario 11; dipende da GM 22 e GM 23; GM 25 esegue il tentativo successivo.
+info:
+  name: GM 24 - POST /battles - scenario 2 - 503 second reward synchronization failure
+  type: http
+  seq: 24
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "reward-retry"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "503"
+    - expression: res.body.error
+      operator: eq
+      value: synchronization_pending
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

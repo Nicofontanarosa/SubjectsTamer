@@ -1,0 +1,39 @@
+# Scopo: Verifica il 404 per un battleId inesistente.
+# Come: Invia un'azione abandon valida verso un ID non creato e controlla HTTP 404 / battle_not_found.
+# Collegato: Scenario 6; test autonomo.
+info:
+  name: GM 11 - POST /battles/{battleId}/actions - scenario 1 - 404 missing battle
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/no-such-battle/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "abandon",
+        "playerId": "missing-battle-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+    - expression: res.body.error
+      operator: eq
+      value: battle_not_found
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

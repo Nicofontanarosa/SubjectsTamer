@@ -1,0 +1,42 @@
+# Scopo: Verifica che dopo la cancellazione sia possibile creare una nuova battaglia per lo stesso giocatore.
+# Come: Ripete POST /battles per delete-player e controlla HTTP 201 e un battleId diverso da quello creato da GM 38.
+# Collegato: Terzo passaggio dello scenario 16; dipende da GM 38 e GM 39; GM 41 cancella anche la nuova battaglia.
+info:
+  name: GM 40 - POST /battles - scenario 1 - 201 new battle after deletion
+  type: http
+  seq: 40
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "delete-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("gmRecreatedBattleId", res.body.battleId);
+    - type: tests
+      code: |-
+        test("deletion removed the previous active battle", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body.status).to.equal("in_progress");
+          expect(res.body.battleId).not.to.equal(bru.getVar("gmDeleteBattleId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

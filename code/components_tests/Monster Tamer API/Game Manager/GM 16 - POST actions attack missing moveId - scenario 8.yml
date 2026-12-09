@@ -1,0 +1,39 @@
+# Scopo: Verifica che un'azione attack includa moveId.
+# Come: Invia attack senza moveId sulla battaglia preparata da GM 13; attesi HTTP 400 / invalid_action.
+# Collegato: Dipende da GM 13; GM 17 e GM 44 coprono moveId estraneo e vuoto.
+info:
+  name: GM 16 - POST /battles/{battleId}/actions - scenario 2 - 400 attack missing moveId
+  type: http
+  seq: 16
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmActionBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "attack",
+        "playerId": "action-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_action
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

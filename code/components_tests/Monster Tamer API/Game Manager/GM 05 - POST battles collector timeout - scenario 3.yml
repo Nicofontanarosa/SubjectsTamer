@@ -1,0 +1,38 @@
+# Scopo: Verifica la gestione del timeout del Collector durante il caricamento del team.
+# Come: Lo stub ritarda la risposta oltre il timeout del client del Game Manager; atteso HTTP 502 / team_unavailable.
+# Collegato: Variante 2 dello scenario 3; GM 04, GM 06 e GM 07 coprono gli altri esiti del Collector.
+info:
+  name: GM 05 - POST /battles - scenario 2 - 502 Collector timeout
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "collector-team-timeout"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "502"
+    - expression: res.body.error
+      operator: eq
+      value: team_unavailable
+
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: true
+  maxRedirects: 5

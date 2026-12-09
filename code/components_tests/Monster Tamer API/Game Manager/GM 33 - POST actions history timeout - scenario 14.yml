@@ -1,0 +1,40 @@
+# Scopo: Verifica il timeout di Encounter durante la persistenza della cronologia.
+# Come: Conclude la battaglia preparata da GM 32 mentre Encounter supera il timeout del Game Manager; verifica HTTP 502 / history_unavailable.
+# Collegato: Secondo passaggio dello scenario 14; dipende da GM 32.
+info:
+  name: GM 33 - POST /battles/{battleId}/actions - scenario 5 - 503 history timeout
+  type: http
+  seq: 33
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmHistoryTimeoutBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "attack",
+        "moveId": "programming-algorithms",
+        "playerId": "history-timeout"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "503"
+    - expression: res.body.error
+      operator: eq
+      value: synchronization_pending
+
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: true
+  maxRedirects: 5

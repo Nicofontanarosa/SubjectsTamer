@@ -1,0 +1,40 @@
+# Scopo: Verifica il rifiuto di un nuovo abbandono su una battaglia già finalizzata.
+# Come: Ripete abandon sulla battaglia conclusa da GM 18 e controlla che non sia più disponibile.
+# Collegato: Dipende da GM 18 nello scenario 9.
+
+info:
+  name: GM 19 - POST /battles/{battleId}/actions - scenario 4 - finalized battle repeat abandon
+  type: http
+  seq: 19
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmActionBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "abandon",
+        "playerId": "action-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("does not process an already finalized battle again", function () {
+          expect(res.status).to.equal(404);
+          expect(res.body.error).to.equal("battle_not_found");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

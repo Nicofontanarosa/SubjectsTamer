@@ -1,0 +1,40 @@
+# Scopo: Verifica il primo errore temporaneo nel salvataggio della ricompensa dopo la vittoria.
+# Come: Conclude la battaglia preparata da GM 22; Collector rifiuta il primo tentativo e il GM restituisce HTTP 502 / reward_unavailable.
+# Collegato: Secondo passaggio dello scenario 11; GM 24 e GM 25 ritentano con POST /battles.
+info:
+  name: GM 23 - POST /battles/{battleId}/actions - scenario 2 - 503 first reward synchronization failure
+  type: http
+  seq: 23
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmRewardRetryBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "attack",
+        "moveId": "programming-algorithms",
+        "playerId": "reward-retry"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "503"
+    - expression: res.body.error
+      operator: eq
+      value: synchronization_pending
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

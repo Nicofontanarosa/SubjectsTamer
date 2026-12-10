@@ -1,0 +1,65 @@
+name: integration-environments
+variables:
+  - name: encounterUrl
+    value: https://localhost:5000
+    description: ""
+  - name: collectorUrl
+    value: https://localhost:5000
+    description: ""
+  - name: gameManagerUrl
+    value: https://localhost:5000
+    description: ""
+  - name: playerManagerUrl
+    value: https://localhost:5000
+    description: ""
+  - name: authenticatorUrl
+    value: https://localhost:5000
+    description: ""
+  - name: gatewayUrl
+    value: https://localhost:5000
+    description: ""
+  - name: test-player-Id
+    value: test-player-123
+    description: ""
+  - name: test-player-Id-err
+    value: test-player-err
+    description: ""
+  - name: monster_id
+    value: misure-elettroniche
+    description: ""
+  - name: monster_id_err
+    value: misureelettroniche
+    description: ""
+  - name: player-test-email
+    value: newly.registered@example.com
+    description: ""
+  - name: player-test-password
+    value: TestPassword1234!
+    description: ""
+  - name: player-test-nickname
+    value: NicknamePlayer
+    description: ""
+  - name: player-test-nickname-diff
+    value: DiffNickname
+    description: ""
+  - name: player-test-email-2
+    value: email2@example.com
+    description: ""
+  - name: conflict-player-email
+    value: nickname.conflict.helper@example.com
+    description: ""
+  - name: conflict-player-nickname
+    value: ConflictNickname
+    description: ""
+  - name: battle-helper-email
+    value: battle.owner.helper@example.com
+    description: ""
+  - name: battle-helper-nickname
+    value: BattleOwnerHelper
+    description: ""
+  - name: battle-boss-id
+    value: english-qualification
+    description: ""
+  - name: monster_id_not_owned
+    value: anatomia-umana-i
+    description: ""

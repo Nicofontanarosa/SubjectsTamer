@@ -41,8 +41,8 @@ jobs:
       - name: Run component tests
         working-directory: code/tests/component_tests
         run: |
-          bru run <test1> <test2> <test3> --env components-environments --cacert ../../secrets-test/ca-bundle.pem --sandbox=developer
-          bru run --env components-environments --cacert ../../secrets-test/ca-bundle.pem
+          bru run Authenticator --env components-environments --cacert ../../secrets-test/ca-bundle.pem --sandbox=developer
+          bru run Collector Encounter "Game Manager" "Player Manager" --env components-environments --cacert ../../secrets-test/ca-bundle.pem
 
       - name: Show component logs on failure
         if: failure()
@@ -81,4 +81,4 @@ jobs:
       - name: Stop full application
         if: always()
         working-directory: code
-        run: docker compose -f docker-compose.yml -f tests/docker-compose.integration-battle.yml down -v
+        run: docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml down -v

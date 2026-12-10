@@ -7,6 +7,7 @@ services:
       dockerfile: authenticator/Dockerfile
     environment:
       AUTH_DATA_DIR: /data
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_key
       CA_BUNDLE: /run/secrets/ca
       SERVICE_AUTH_TEST_MODE: "1"
     group_add:
@@ -19,6 +20,8 @@ services:
         target: key
       - jwt_private
       - jwt_public
+      - source: authenticator_data_key
+        target: data_key
     volumes:
       - authenticator-test-data:/data
     ports:
@@ -40,9 +43,13 @@ services:
     command: ["python", "/app/seed_test_db_authenticator.py"]
     environment:
       AUTH_DATA_DIR: /data
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_key
     volumes:
       - authenticator-test-data:/data
       - ./seed_test_db_authenticator.py:/app/seed_test_db_authenticator.py:ro
+    secrets:
+      - source: authenticator_data_key
+        target: data_key
     restart: "no"
 
 volumes:
@@ -59,3 +66,5 @@ secrets:
     file: ../../secrets-test/jwt_private.pem
   jwt_public:
     file: ../../secrets-test/jwt_public.pem
+  authenticator_data_key:
+    file: ../../secrets-test/auth_data_key

@@ -19,7 +19,7 @@ For the first setup only, open a terminal in the `code/` directory and create th
 ./scripts/make-secrets.sh
 ```
 
-`make-secrets.sh` creates self-signed certificates for local development in two separate bundles: `secrets/` for the application and `secrets-test/` for component tests (including their stubs). It reuses existing certificates; set `REGENERATE_TLS_CERTS=1` only when you intentionally want to replace them. Keep both directories out of version control.
+`make-secrets.sh` creates self-signed certificates and Fernet data-encryption keys in two separate bundles: `secrets/` for the application and `secrets-test/` for component tests (including their stubs). It reuses existing certificates and keys; set `REGENERATE_TLS_CERTS=1` only when you intentionally want to replace certificates. Keep both directories out of version control.
 
 For each backend start, run:
 
@@ -75,7 +75,7 @@ Requirements: Docker with the Compose plugin and the Bruno CLI. If the CLI is no
 npm install --global @usebruno/cli
 ```
 
-From the `code/` directory, start all four test stacks:
+From the `code/` directory, start all five test stacks:
 
 ```sh
 if [ ! -f secrets-test/ca-bundle.pem ]; then ./scripts/make-secrets.sh; fi
@@ -86,6 +86,8 @@ docker compose -p player-manager-tests -f tests/docker_tests/compose.player_mana
 docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml up --build -d --wait &&
 docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml up --build -d --wait
 ```
+
+DEVELOPER MODE
 
 If startup fails with `500 Internal Server Error` referencing `~/.docker/desktop/docker.sock` or `buildx_buildkit_default`, the selected Docker Desktop engine/BuildKit is unavailable; this is not a Compose-file error. Check `docker context ls` and `docker version`. If the `default` context points to a running Docker Engine, switch to it and rerun the commands:
 
@@ -109,6 +111,7 @@ docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml d
 docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml down -v
 docker compose -p player-manager-tests -f tests/docker_tests/compose.player_manager.yaml down -v
 docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml down -v
+docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml down -v
 ```
 
 # 🧩 Deterministic integration battle test
@@ -117,14 +120,20 @@ The Bruno integration test for a boss victory uses the real Game Manager, Collec
 
 For Bruno Desktop, open the `tests/integration_tests` collection and select the `integration-environment` environment. Its service URLs go through the local gateway at `https://localhost:5000`, whose certificate is signed by the project-local development CA. Since the certificates are generated locally and are not included in the repository, first generate them as described in Quickstart. Then, in Bruno, open **Preferences → General**, enable **Use Custom CA Certificate**, and select `secrets/ca-bundle.pem`. Do not select `secrets-test/ca-bundle.pem`; that bundle is for the isolated component-test services. See Bruno's [custom CA certificate instructions](https://docs.usebruno.com/auth/add-and-manage-certs).
 
-After starting the normal application stack, enable this fixture before running the Bruno `Integration/04_Battle` folder. Then run `Integration/05_Cross-service_Verification` to check the persisted Collector reward and Encounter history, followed by `Integration/06_Cleanup`:
+After starting the normal application stack, enable this fixture before running the Bruno `Integration/04_Battle` folder. The override must remain active through `Integration/05_Cross-service_Verification` and `Integration/06_Cleanup`; those assertions depend on the deterministic `english-qualification` boss. If Test 20 returns a different boss, stop the run and activate the override rather than changing the assertions.
 
 ```sh
 export SECRETS_GID="$(id -g)"
 docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml up -d --build --force-recreate game-manager
 ```
 
-Run the integration folders in order so Bruno's runtime variables are available. After the integration run and cleanup, restore the normal Game Manager catalog:
+Verify that the fixture catalog is loaded before running `Integration/04_Battle`:
+
+```sh
+docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml exec -T game-manager python -c 'import json, os; print([monster["id"] for monster in json.load(open(os.environ["CATALOG_PATH"]))])'
+```
+
+The output should be `['english-qualification']`. Run the integration folders in order so Bruno's runtime variables are available. After the integration run and cleanup, restore the normal Game Manager catalog:
 
 ```sh
 docker compose -f docker-compose.yml up -d --build --force-recreate game-manager
@@ -234,15 +243,19 @@ The Collector responses include progress counts, but the frontend calculates the
 
 Card artwork is fetched from `GET /monsters/{monsterId}/image`. In the frontend, `imageCache` keeps a promise for each card's downloaded image blob and its generated object URL, keyed by monster ID. This reuses the same download when an image is requested again during that page session and avoids duplicate concurrent requests. If a download fails, its cache entry is removed so a later render can retry. Object URLs are revoked and the map cleared on logout; URLs are also revoked when the page is left. The Collector marks image responses as conditionally cacheable for one hour, but the frontend's shared `fetch` helper sets `cache: "no-store"` on API requests, so browser HTTP caching is not relied on by these calls.
 
-# 🔐 Architecture & Security Gaps
+## Point 2 — Data in use
 
-1. Missing Explicit Authentication & Authorization (Security Gap): Across almost all flows, the frontend passes identifiers directly without microservices (Collector, Game Manager, Encounter) verifying user permissions. This allows potential unauthorized read/write access to any playerId.
+The Gateway and all five backend services apply the shared request hardening in `code/common/secure.py` at their Flask boundaries. Request bodies and form data are limited to 10,000 bytes; multipart requests are limited to 32 parts. The request target is limited to 8,192 bytes, each path segment to 128 printable characters, and the query string to 64 parameter names.
 
-The login screen only checks the password and selects a local player profile.
+JSON parsing rejects `NaN`/`Infinity`, non-finite floats, integers outside the signed 64-bit range, duplicate object keys, nesting deeper than 64 levels, and strings that are non-printable or longer than 1,000 characters. JSON responses also refuse non-finite numbers. Password-token form requests reject duplicate fields.
 
-2. Lack of Distributed Transactions for Deletion: Player deletion is coordinated by Player Manager without distributed transactions. Partial failures return a 502 error and leave orphan data in downstream services unless the client retries the idempotent DELETE requests.
+Services apply additional validation where data is used: new passwords must be printable and 10–128 characters; player nicknames are limited to 32 characters, avatars to 40, and biographies to 500; encounter IDs, teams, results, timestamps, turn counts, and pagination are checked against their endpoint rules. Malformed input is rejected rather than silently replaced with a usable value.
 
-3. Limited Automated Testing: Bruno component tests cover the microservices, but unit and end-to-end (E2E) test coverage remains limited, particularly for the frontend client.
+## Point 3 — Data at rest
+
+Sensitive player fields are encrypted individually with Fernet before being written to SQLite and decrypted when needed by the service. The Authenticator encrypts email addresses and salted scrypt password hashes; the Player Manager encrypts nicknames, avatars, and biographies. The password itself is never stored. Keyed HMAC indexes support email lookup and nickname uniqueness without keeping those values in cleartext. This is field-level encryption, not encryption of the entire SQLite file; fields that do not need confidentiality remain ordinary database values.
+
+`./scripts/make-secrets.sh` generates independent `auth_data_key` and `player_data_key` Fernet keys for both `secrets/` and `secrets-test/`, using the OpenSSL URL-safe Base64 format (`openssl rand -base64 32 | tr '+/' '-_'`). The keys have owner/group read permissions and are mounted into the relevant containers as runtime secrets. They are excluded from Git and from Docker build contexts. Keep the keys private and backed up separately from the SQLite volumes: replacing or losing a key makes its encrypted fields unreadable. The database schema is initialized directly in its encrypted form; the application does not convert an older database format at startup.
 
 # 🙌 DISCLAIMER
 

@@ -3,8 +3,8 @@
 import logging
 
 from flask import Flask, jsonify, request
-from werkzeug.exceptions import RequestEntityTooLarge
 from common.service_auth import protect
+from common.secure import harden, is_clean_text
 
 from authenticator.component import authentication, sessions
 from authenticator.component.exceptions import (
@@ -15,9 +15,9 @@ from authenticator.database import Database
 
 
 app = Flask(__name__)
+harden(app)
 protect(app, "authenticator")
 app.logger.setLevel(logging.INFO)
-app.config["MAX_CONTENT_LENGTH"] = 16384
 Database.initialize_database()
 
 # le componenti sollevano eccezioni applicative; qui associamo lo status HTTP.
@@ -39,11 +39,6 @@ def handle_application_error(error):
     return response, status
 
 
-@app.errorhandler(RequestEntityTooLarge)
-def handle_large_request(error):
-    return jsonify(error="request_too_large", message="Request body is too large"), 413
-
-
 def get_json_body():
     body = request.get_json(silent=True)
     if not isinstance(body, dict):
@@ -53,7 +48,9 @@ def get_json_body():
 
 def get_bearer_token():
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
-    return token if scheme.lower() == "bearer" else ""
+    if scheme.lower() != "bearer":
+        return ""
+    return token if is_clean_text(token, max_length=8192) else ""
 
 
 @app.post("/internal/credentials")
@@ -96,6 +93,8 @@ def remove_account(player_id):
 def login():
     # /token accetta anche il password grant in formato form; l'email è lo username.
     if request.path == "/token" and request.mimetype == "application/x-www-form-urlencoded":
+        if any(len(request.form.getlist(key)) != 1 for key in request.form):
+            raise ValidationError("invalid_request", "Duplicate form fields are not allowed")
         body = request.form.to_dict()
     else:
         body = get_json_body()
@@ -109,6 +108,8 @@ def login():
 @app.post("/introspect")
 def introspect():
     token = request.form.get("token", "")
+    if not is_clean_text(token, max_length=8192):
+        token = ""
     allow_deleting = request.form.get("operation") == "delete_account"
     identity = sessions.inspect_session(token, allow_deleting=allow_deleting)
     return jsonify(identity or {"active": False})

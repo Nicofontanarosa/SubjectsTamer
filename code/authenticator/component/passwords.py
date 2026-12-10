@@ -5,6 +5,8 @@ import hmac
 import secrets
 import re
 
+from common.secure import is_clean_text
+
 N, R, P = 32768, 8, 1
 
 
@@ -27,6 +29,8 @@ DUMMY_HASH = hash_password(secrets.token_hex(32))
 
 def valid_password(password):
     if not isinstance(password, str) or not 10 <= len(password) <= 128:
+        return False
+    if not is_clean_text(password, max_length=128):
         return False
     try:
         password.encode("utf-8")
@@ -52,8 +56,8 @@ def supported_hash(stored):
 
 
 def verify_password(password, stored):
-    # il limite di 128 vale per le nuove password, non per quelle già registrate.
-    if not isinstance(password, str):
+    # Il limite evita hash costosi su input anomali; le password registrate rispettano già il limite.
+    if not is_clean_text(password, max_length=128):
         return False
     try:
         if not supported_hash(stored):

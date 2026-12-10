@@ -9,8 +9,10 @@ from routes.encounters import encounters_bp
 from routes.health import health_bp
 
 from common.service_auth import protect
+from common.secure import harden
 
 app = Flask(__name__)
+harden(app)
 protect(app, "encounter")
 app.logger.setLevel(logging.INFO)
 app.config["CATALOG"], app.config["MONSTERS"] = load_catalog()

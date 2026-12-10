@@ -18,6 +18,7 @@ from common.game import (
     load_catalog,
 )
 from common.storage import connect
+from common.secure import harden, is_clean_text
 
 
 #########################     Var       ######################################
@@ -26,6 +27,7 @@ from common.storage import connect
 from common.service_auth import protect, headers as service_headers
 
 app = Flask(__name__)
+harden(app)
 protect(app, "game_manager")
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
 logging.basicConfig(
@@ -79,7 +81,7 @@ def error_response_wrapper(error, message, status):
 def player_id_from_request(body):
     # Estrae playerId (solo se il corpo e' un dizionario e il valore e' una stringa non vuota).
     player_id = body.get("playerId") if isinstance(body, dict) else None
-    return player_id if isinstance(player_id, str) and player_id else None
+    return player_id if is_clean_text(player_id, max_length=128) and player_id else None
 
 
 def initialize_database():

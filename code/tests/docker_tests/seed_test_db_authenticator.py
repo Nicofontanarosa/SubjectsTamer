@@ -20,11 +20,9 @@ PLAYERS = (
 Database.initialize_database()
 with Database() as db:
     db.execute("DELETE FROM credentials")
-    db.execute_many(
-        """INSERT INTO credentials
-           (player_id, email, password_hash, account_status, role)
-           VALUES (?, ?, ?, ?, ?)""",
-        [(player_id, email, hash_password(TEST_PASSWORD), "active", "player") for player_id, email in PLAYERS],
-    )
+    for player_id, email in PLAYERS:
+        db.insert_credential(
+            player_id, email, hash_password(TEST_PASSWORD), "active", "player"
+        )
 
 print(f"Seeded {len(PLAYERS)} players in isolated test database")

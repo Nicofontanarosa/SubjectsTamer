@@ -12,6 +12,7 @@ else:
 from .exceptions import ConflictError, DependencyError, NotFoundError, StorageError, ValidationError
 from .lifecycle import account_lock, auth_request
 from .services import COLLECTOR_URL, ENCOUNTER_URL, GAME_MANAGER_URL, internal_request
+from common.secure import is_clean_text
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +21,7 @@ logger = logging.getLogger(__name__)
 def get_player(player_id):
     try:
         with Database() as db:
-            row = db.fetch_one("SELECT * FROM players WHERE player_id = ?", (player_id,))
+            row = db.fetch_player(player_id)
     except Database.Error as exc:
         raise StorageError("storage_error", "The profile could not be read") from exc
     if row is None:
@@ -37,13 +38,11 @@ def update_player(player_id, body):
 
     # la PUT richiede tutti e tre i campi, anche se un valore non cambia.
     if (
-        not isinstance(nickname, str)
+        not is_clean_text(nickname)
         or not nickname.strip()
         or len(nickname.strip()) > 32
-        or not isinstance(avatar, str)
-        or len(avatar) > 40
-        or not isinstance(bio, str)
-        or len(bio) > 500
+        or not is_clean_text(avatar, max_length=40)
+        or not is_clean_text(bio, max_length=500)
     ):
         raise ValidationError("invalid_profile", "Profile details are invalid")
 
@@ -56,11 +55,8 @@ def update_player(player_id, body):
     # update e select usano la stessa transazione: commit solo quando entrambe riescono.
     try:
         with Database() as db:
-            db.execute(
-                "UPDATE players SET nickname = ?, avatar = ?, bio = ? WHERE player_id = ?",
-                (nickname.strip(), avatar, bio.strip(), player_id),
-            )
-            row = db.fetch_one("SELECT * FROM players WHERE player_id = ?", (player_id,))
+            db.update_player(player_id, nickname.strip(), avatar, bio.strip())
+            row = db.fetch_player(player_id)
     except Database.IntegrityError as exc:
         if "UNIQUE constraint failed" in str(exc):
             raise ConflictError("nickname_taken", "That nickname is already in use") from exc

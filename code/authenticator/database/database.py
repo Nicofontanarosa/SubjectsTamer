@@ -4,6 +4,14 @@ import os
 import sqlite3
 from pathlib import Path
 
+from common.secure_data import (
+    DataProtectionError,
+    decrypt_text,
+    encrypt_text,
+    lookup_digest,
+    validate_data_key,
+)
+
 
 class Database:
     # riportiamo le eccezioni originali di sqlite, usate dalle componenti.
@@ -22,6 +30,7 @@ class Database:
         self.connection = sqlite3.connect(path, timeout=10)
         self.connection.row_factory = sqlite3.Row  # permette row["player_id"] invece di row[1].
         self.connection.execute("PRAGMA foreign_keys = ON")
+        self.connection.execute("PRAGMA secure_delete = ON")
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
@@ -70,29 +79,78 @@ class Database:
     @staticmethod
     def initialize_database():
         with Database() as db:
-            db.execute("PRAGMA journal_mode = WAL")
-            columns = {row["name"] for row in db.fetch_all("PRAGMA table_info(credentials)")}
-            if columns and ("email" not in columns or db.fetch_one(
-                "SELECT 1 FROM sqlite_master WHERE name = 'pending_registrations'"
-            )):
-                raise RuntimeError("Run the offline credential migration before starting")
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS credentials (
-                    player_id TEXT PRIMARY KEY,
-                    email TEXT UNIQUE,
-                    password_hash TEXT NOT NULL,
-                    account_status TEXT NOT NULL CHECK(account_status IN ('pending','active','rolling_back','deleting')),
-                    role TEXT NOT NULL DEFAULT 'player',
-                    CHECK(email IS NOT NULL OR account_status = 'deleting')
-                )
-            """)
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS sessions (
-                    session_id TEXT PRIMARY KEY,
-                    player_id TEXT NOT NULL REFERENCES credentials(player_id) ON DELETE CASCADE,
-                    created_at INTEGER NOT NULL,
-                    expires_at INTEGER NOT NULL,
-                    revoked_at INTEGER
-                )
-            """)
-            db.execute("CREATE INDEX IF NOT EXISTS sessions_player ON sessions(player_id)")
+            db.connection.execute("PRAGMA journal_mode = WAL")
+            try:
+                validate_data_key()
+                db.connection.execute("BEGIN IMMEDIATE")
+                db.connection.execute("""
+                    CREATE TABLE IF NOT EXISTS credentials (
+                        player_id TEXT PRIMARY KEY,
+                        email_ciphertext TEXT,
+                        email_lookup TEXT UNIQUE,
+                        password_hash_ciphertext TEXT NOT NULL,
+                        account_status TEXT NOT NULL CHECK(account_status IN ('pending','active','rolling_back','deleting')),
+                        role TEXT NOT NULL DEFAULT 'player',
+                        CHECK((email_ciphertext IS NULL) = (email_lookup IS NULL)),
+                        CHECK(email_ciphertext IS NOT NULL OR account_status = 'deleting')
+                    )
+                """)
+                db.connection.execute("""
+                    CREATE TABLE IF NOT EXISTS sessions (
+                        session_id TEXT PRIMARY KEY,
+                        player_id TEXT NOT NULL REFERENCES credentials(player_id) ON DELETE CASCADE,
+                        created_at INTEGER NOT NULL,
+                        expires_at INTEGER NOT NULL,
+                        revoked_at INTEGER
+                    )
+                """)
+                db.connection.execute("CREATE INDEX IF NOT EXISTS sessions_player ON sessions(player_id)")
+                db.connection.commit()
+            except DataProtectionError as exc:
+                db.connection.rollback()
+                raise RuntimeError(
+                    "Authenticator data-encryption key is unavailable"
+                ) from exc
+
+    def find_credential(self, email):
+        lookup = lookup_digest("email", email)
+        row = self.fetch_one(
+            "SELECT * FROM credentials WHERE email_lookup = ?", (lookup,)
+        )
+        if row is None:
+            return None
+        credential = dict(row)
+        try:
+            credential["email"] = decrypt_text(credential.pop("email_ciphertext"))
+            credential["password_hash"] = decrypt_text(
+                credential.pop("password_hash_ciphertext")
+            )
+        except DataProtectionError as exc:
+            raise self.Error("Stored credential data could not be decrypted") from exc
+        return credential
+
+    @staticmethod
+    def decrypt_email(ciphertext):
+        try:
+            return decrypt_text(ciphertext)
+        except DataProtectionError as exc:
+            raise sqlite3.DatabaseError(
+                "Stored credential data could not be decrypted"
+            ) from exc
+
+    def insert_credential(self, player_id, email, password_hash, account_status, role):
+        try:
+            return self.execute("""
+                INSERT INTO credentials
+                (player_id, email_ciphertext, email_lookup, password_hash_ciphertext, account_status, role)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (
+                player_id,
+                encrypt_text(email),
+                lookup_digest("email", email),
+                encrypt_text(password_hash),
+                account_status,
+                role,
+            ))
+        except DataProtectionError as exc:
+            raise self.Error("Credential data could not be encrypted") from exc

@@ -35,14 +35,16 @@ def inspect_session(token, *, allow_deleting=False):
         return None
     with database() as db:
         row = db.fetch_one(
-            """SELECT c.role, c.account_status, c.email FROM sessions s JOIN credentials c USING(player_id)
+            """SELECT c.role, c.account_status, c.email_ciphertext
+               FROM sessions s JOIN credentials c USING(player_id)
                WHERE s.session_id = ? AND s.player_id = ? AND s.revoked_at IS NULL
                AND s.expires_at > ?""",
             (claims["sid"], claims["sub"], int(time.time())),
         )
+        email = db.decrypt_email(row["email_ciphertext"]) if row and row["email_ciphertext"] else None
     if row is None or (row["account_status"] != "active" and not (allow_deleting and row["account_status"] == "deleting")):
         return None
-    return {"active": True, "sub": claims["sub"], "sid": claims["sid"], "roles": [row["role"]], "email": row["email"]}
+    return {"active": True, "sub": claims["sub"], "sid": claims["sid"], "roles": [row["role"]], "email": email}
 
 
 def revoke_session(token):

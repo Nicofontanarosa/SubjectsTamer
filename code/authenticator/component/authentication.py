@@ -7,6 +7,7 @@ from . import sessions
 from .exceptions import AuthenticationError, ConflictError, NotFoundError, ValidationError
 from .passwords import DUMMY_HASH, hash_password, valid_password, verify_password
 from .storage import database
+from common.secure import is_clean_text
 
 
 def invalid_credentials():
@@ -14,7 +15,7 @@ def invalid_credentials():
 
 
 def normalize_email(email):
-    if not isinstance(email, str):
+    if not is_clean_text(email):
         raise ValidationError("invalid_email", "Enter a valid email address")
     email = email.strip().lower()
     try:
@@ -35,11 +36,10 @@ def reserve_account(body):
     password_hash = hash_password(password)
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
-        row = db.fetch_one("SELECT * FROM credentials WHERE email = ?", (email,))
+        row = db.find_credential(email)
         if row is None:
             player_id = str(uuid.uuid4())
-            db.execute("""INSERT INTO credentials (player_id, email, password_hash, account_status, role)
-                          VALUES (?, ?, ?, 'pending', 'player')""", (player_id, email, password_hash))
+            db.insert_credential(player_id, email, password_hash, "pending", "player")
             return {"playerId": player_id, "email": email}, True
     # il retry non può prendere possesso di una prenotazione creata da un altro utente.
     if row["account_status"] in ("pending", "rolling_back") and verify_password(password, row["password_hash"]):
@@ -84,14 +84,14 @@ def login(body):
     password = body.get("password")
     try:
         email = normalize_email(body.get("email"))
-        if not isinstance(password, str):
+        if not is_clean_text(password, max_length=128):
             raise ValueError()
         password.encode("utf-8")
     except (ValidationError, ValueError, UnicodeError):
         verify_password("", DUMMY_HASH)
         raise invalid_credentials()
     with database() as db:
-        row = db.fetch_one("SELECT * FROM credentials WHERE email = ?", (email,))
+        row = db.find_credential(email)
     password_ok = verify_password(password, row["password_hash"] if row else DUMMY_HASH)
     if not row or not password_ok or row["account_status"] != "active":
         raise invalid_credentials()

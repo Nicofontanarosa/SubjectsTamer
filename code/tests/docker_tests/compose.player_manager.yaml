@@ -7,6 +7,7 @@ services:
       dockerfile: player_manager/Dockerfile
     environment:
       DATA_DIR: /data
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_key
       AUTHENTICATOR_URL: https://dependencies:5005
       COLLECTOR_URL: https://dependencies:5005
       ENCOUNTER_URL: https://dependencies:5005
@@ -21,6 +22,8 @@ services:
         target: cert
       - source: player_manager_key
         target: key
+      - source: player_data_key
+        target: data_key
     volumes:
       - player-manager-test-data:/data
     ports:
@@ -44,9 +47,13 @@ services:
     command: ["python", "/app/seed_test_db_player_manager.py"]
     environment:
       DATA_DIR: /data
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_key
     volumes:
       - player-manager-test-data:/data
       - ./seed_test_db_player_manager.py:/app/seed_test_db_player_manager.py:ro
+    secrets:
+      - source: player_data_key
+        target: data_key
     restart: "no"
 
   dependencies:
@@ -83,3 +90,5 @@ secrets:
     file: ../../secrets-test/dependencies.crt
   dependencies_key:
     file: ../../secrets-test/dependencies.key
+  player_data_key:
+    file: ../../secrets-test/player_data_key

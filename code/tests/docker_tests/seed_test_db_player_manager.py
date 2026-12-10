@@ -19,14 +19,7 @@ PLAYERS = (
 Database.initialize_database()
 with Database() as db:
     db.execute("DELETE FROM players")
-    db.execute_many(
-        """INSERT INTO players
-           (player_id, nickname, avatar, bio, created_at)
-           VALUES (?, ?, ?, ?, ?)""",
-        [
-            (player_id, nickname, avatar, bio, CREATED_AT)
-            for player_id, nickname, avatar, bio in PLAYERS
-        ],
-    )
+    for player_id, nickname, avatar, bio in PLAYERS:
+        db.insert_player(player_id, nickname, avatar, bio, CREATED_AT)
 
 print(f"Seeded {len(PLAYERS)} players in isolated test database")

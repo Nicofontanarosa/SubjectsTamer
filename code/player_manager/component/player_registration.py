@@ -14,6 +14,7 @@ from .exceptions import ConflictError, DependencyError, StorageError, Validation
 from .lifecycle import account_lock, auth_request
 from .player_profile import finish_rollback
 from .services import COLLECTOR_URL, internal_request
+from common.secure import is_clean_text
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ def register_player(body):
             raise ConflictError("account_state", "Account cannot be registered in its current state")
         try:
             with Database() as db:
-                row = db.fetch_one("SELECT * FROM players WHERE player_id = ?", (player_id,))
+                row = db.fetch_player(player_id)
             if state == "active":
                 if row is None:
                     raise ConflictError("account_state", "Active account has no profile")
@@ -39,9 +40,13 @@ def register_player(body):
                 nickname = body.get("nickname")
                 avatar = body.get("avatar", "ranger")
                 bio = body.get("bio", "")
-                if not isinstance(nickname, str) or not nickname.strip() or len(nickname.strip()) > 32:
+                if (
+                    not is_clean_text(nickname)
+                    or not nickname.strip()
+                    or len(nickname.strip()) > 32
+                ):
                     raise ValidationError("invalid_nickname", "Nickname must contain 1 to 32 characters")
-                if not isinstance(avatar, str) or len(avatar) > 40 or not isinstance(bio, str) or len(bio) > 500:
+                if not is_clean_text(avatar, max_length=40) or not is_clean_text(bio, max_length=500):
                     raise ValidationError("invalid_profile", "Avatar or biography is too long")
                 profile = (nickname.strip(), avatar, bio.strip())
                 try:
@@ -50,10 +55,12 @@ def register_player(body):
                 except UnicodeError as exc:
                     raise ValidationError("invalid_profile", "Profile details are invalid") from exc
                 with Database() as db:
-                    db.execute("""INSERT INTO players (player_id, nickname, avatar, bio, created_at)
-                                  VALUES (?, ?, ?, ?, ?)""",
-                               (player_id, *profile, datetime.now(timezone.utc).isoformat()))
-                    row = db.fetch_one("SELECT * FROM players WHERE player_id = ?", (player_id,))
+                    db.insert_player(
+                        player_id,
+                        *profile,
+                        datetime.now(timezone.utc).isoformat(),
+                    )
+                    row = db.fetch_player(player_id)
         except ValidationError:
             # rifiuto definitivo locale: annulliamo il tentativo prima di liberare l'email.
             finish_rollback(player_id)

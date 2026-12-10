@@ -45,6 +45,16 @@ for dir in secrets secrets-test; do
   openssl pkey -in "$dir/jwt_private.pem" -pubout -out "$dir/jwt_public.pem"
   chmod 640 "$dir/jwt_private.pem"
   chmod 644 "$dir/jwt_public.pem"
+  for key in auth_data_key player_data_key; do
+    if [ ! -s "$dir/$key" ]; then
+      openssl rand -base64 32 | tr '+/' '-_' > "$dir/$key"
+    fi
+    if [ "$(wc -c < "$dir/$key")" -ne 45 ]; then
+      printf 'Invalid Fernet data key size: %s/%s\n' "$dir" "$key" >&2
+      exit 1
+    fi
+    chmod 640 "$dir/$key"
+  done
 done
 for edge in gateway_authenticator gateway_player_manager gateway_collector gateway_game_manager gateway_encounter player_manager_authenticator collector_authenticator encounter_authenticator game_manager_authenticator player_manager_collector player_manager_encounter player_manager_game_manager game_manager_collector game_manager_encounter; do
   if [ ! -s "secrets/svc_$edge" ]; then

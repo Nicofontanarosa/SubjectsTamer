@@ -1,0 +1,40 @@
+info:
+  name: "11_[Collector - public - Test 4] PUT team - owned starter cards"
+  type: http
+  seq: 11
+http:
+  method: PUT
+  url: "{{collectorUrl}}/players/{{activePlayerId}}/team"
+  body:
+    type: json
+    data: |-
+      {
+        "monsterIds": [
+          "{{starterMonsterId1}}",
+          "{{starterMonsterId2}}",
+          "{{starterMonsterId3}}"
+        ]
+      }
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+      description: Team updated
+    - expression: res.body.playerId
+      operator: eq
+      value: "{{activePlayerId}}"
+    - expression: res.body.team
+      operator: length
+      value: "3"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,32 @@
+info:
+  name: "04_[Encounter - Integration] Verify victory reward and encounter consistency"
+  type: http
+  seq: 4
+http:
+  method: GET
+  url: "{{encounterUrl}}/players/{{activePlayerId}}/encounters"
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.encounters[0].battleId
+      operator: eq
+      value: "{{gmWinBattleId}}"
+    - expression: res.body.encounters[0].result
+      operator: eq
+      value: "win"
+    - expression: res.body.encounters[0].boss.id
+      operator: eq
+      value: "{{battle-boss-id}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

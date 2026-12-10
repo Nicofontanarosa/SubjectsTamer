@@ -1,0 +1,48 @@
+info:
+  name: "18_[Game Manager - Test 21] POST actions - win and persist reward"
+  type: http
+  seq: 18
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmWinBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "attack",
+        "moveId": "{{starterMonsterId1}}",
+        "playerId": "{{activePlayerId}}"
+      }
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: "won"
+    - expression: res.body.result
+      operator: eq
+      value: "win"
+    - expression: res.body.finalized
+      operator: eq
+      value: true
+    - expression: res.body.reward.id
+      operator: eq
+      value: "{{battle-boss-id}}"
+    - expression: res.body.activeTurn
+      operator: eq
+      value: "complete"
+    - expression: res.body.team[0].currentHp === res.body.team[0].stats.hp
+      operator: eq
+      value: true
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

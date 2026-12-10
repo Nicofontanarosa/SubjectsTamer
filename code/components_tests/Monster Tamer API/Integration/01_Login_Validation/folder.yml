@@ -1,0 +1,6 @@
+info:
+  name: 01_Login_Validation
+  type: folder
+  seq: 2
+request:
+  auth: inherit

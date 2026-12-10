@@ -1,0 +1,23 @@
+info:
+  name: "08_[Player Manager - Integration] Delete conflict-nickname helper account"
+  type: http
+  seq: 8
+http:
+  method: DELETE
+  url: "{{playerManagerUrl}}/players/{{conflictPlayerId}}"
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{conflict-access-token}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

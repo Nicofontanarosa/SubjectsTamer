@@ -1,0 +1,51 @@
+info:
+  name: "09_[Player Manager - Integration] Register second battle player"
+  type: http
+  seq: 9
+http:
+  method: POST
+  url: "{{playerManagerUrl}}/players"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{battle-helper-email}}",
+        "password": "{{player-test-password}}",
+        "nickname": "{{battle-helper-nickname}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("battleOtherPlayerId", "");
+        bru.setVar("battle-other-access-token", "");
+        bru.setVar("battleHelperAccountMayExist", res.status === 201 || res.status === 503 ? "true" : "false");
+        if (res.body && res.body.player && res.body.player.playerId) {
+          bru.setVar("battleOtherPlayerId", res.body.player.playerId);
+        }
+        if (res.body && res.body.access_token) {
+          bru.setVar("battle-other-access-token", res.body.access_token);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.player.playerId
+      operator: isNotEmpty
+    - expression: res.body.player.nickname
+      operator: eq
+      value: "{{battle-helper-nickname}}"
+    - expression: res.body.access_token
+      operator: isNotEmpty
+      value: ""
+    - expression: res.body.token_type
+      operator: eq
+      value: "Bearer"
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

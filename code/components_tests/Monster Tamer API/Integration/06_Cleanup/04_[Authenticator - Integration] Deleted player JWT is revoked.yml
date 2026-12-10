@@ -1,0 +1,28 @@
+info:
+  name: 04_[Authenticator - Integration] Deleted player JWT is revoked
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{authenticatorUrl}}/players/{{activePlayerId}}"
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+    - expression: res.body.error
+      operator: eq
+      value: unauthorized
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -2,6 +2,5 @@ info:
   name: 02_Player_Creation_and_Auth
   type: folder
   seq: 3
-
 request:
   auth: inherit

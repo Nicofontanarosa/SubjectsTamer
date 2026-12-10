@@ -1,0 +1,32 @@
+info:
+  name: 15_[Authenticator - Integration] Duplicate-nickname account cannot log in
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: "{{authenticatorUrl}}/auth/login"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{player-test-email-2}}",
+        "password": "{{player-test-password}}"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_credentials
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

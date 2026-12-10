@@ -1,0 +1,52 @@
+info:
+  name: "09_[Player Manager - Integration] Register conflict-nickname helper account"
+  type: http
+  seq: 9
+http:
+  method: POST
+  url: "{{playerManagerUrl}}/players"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{conflict-player-email}}",
+        "password": "{{player-test-password}}",
+        "nickname": "{{conflict-player-nickname}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("conflictPlayerId", "");
+        bru.setVar("conflict-access-token", "");
+        bru.setVar("conflictAccountMayExist", res.status === 201 || res.status === 503 ? "true" : "false");
+        if (res.body && res.body.player && res.body.player.playerId) {
+          bru.setVar("conflictPlayerId", res.body.player.playerId);
+        }
+        if (res.body && res.body.access_token) {
+          bru.setVar("conflict-access-token", res.body.access_token);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.player.nickname
+      operator: eq
+      value: "{{conflict-player-nickname}}"
+    - expression: res.body.player.playerId
+      operator: isNotEmpty
+    - expression: res.body.access_token
+      operator: isNotEmpty
+      value: ""
+    - expression: res.body.token_type
+      operator: eq
+      value: "Bearer"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

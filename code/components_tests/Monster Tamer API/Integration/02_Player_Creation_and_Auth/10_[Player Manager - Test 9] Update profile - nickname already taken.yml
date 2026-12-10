@@ -1,0 +1,37 @@
+info:
+  name: "10_[Player Manager - Test 9] Update profile - nickname already taken"
+  type: http
+  seq: 10
+http:
+  method: PUT
+  url: "{{playerManagerUrl}}/players/{{activePlayerId}}"
+  body:
+    type: json
+    data: |-
+      {
+        "nickname": "{{conflict-player-nickname}}",
+        "avatar": "mage",
+        "bio": "Conflict case"
+      }
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "409"
+    - expression: res.body.error
+      operator: eq
+      value: nickname_taken
+    - expression: res.body.message
+      operator: eq
+      value: That nickname is already in use
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

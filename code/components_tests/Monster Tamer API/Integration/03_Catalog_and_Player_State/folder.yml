@@ -1,0 +1,6 @@
+info:
+  name: 03_Catalog_and_Player_State
+  type: folder
+  seq: 4
+request:
+  auth: inherit

@@ -1,0 +1,23 @@
+info:
+  name: "02_[Player Manager - Integration] Delete active integration player"
+  type: http
+  seq: 2
+http:
+  method: DELETE
+  url: "{{playerManagerUrl}}/players/{{activePlayerId}}"
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

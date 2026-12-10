@@ -1,0 +1,28 @@
+info:
+  name: 13_[Authenticator - Integration] Revoked JWT cannot access profile
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: "{{authenticatorUrl}}/players/{{activePlayerId}}"
+  headers:
+    - name: Authorization
+      value: Bearer {{logout-access-token}}
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+    - expression: res.body.error
+      operator: eq
+      value: unauthorized
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

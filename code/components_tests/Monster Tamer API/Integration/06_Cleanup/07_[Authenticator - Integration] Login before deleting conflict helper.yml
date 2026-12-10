@@ -1,0 +1,43 @@
+info:
+  name: 07_[Authenticator - Integration] Login before deleting conflict helper
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{authenticatorUrl}}/auth/login"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{conflict-player-email}}",
+        "password": "{{player-test-password}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 200 && bru.getVar("conflictAccountMayExist") === "true") {
+          if (!bru.getVar("conflictPlayerId")) {
+            bru.setVar("conflictPlayerId", res.body.player.playerId);
+          }
+          if (res.body.player.playerId === bru.getVar("conflictPlayerId")) {
+            bru.setVar("conflict-access-token", res.body.access_token);
+          }
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.player.playerId
+      operator: eq
+      value: "{{conflictPlayerId}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

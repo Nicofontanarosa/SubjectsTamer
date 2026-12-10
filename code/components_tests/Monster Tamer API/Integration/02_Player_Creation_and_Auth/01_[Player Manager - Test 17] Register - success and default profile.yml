@@ -1,0 +1,66 @@
+info:
+  name: "01_[Player Manager - Test 17] Register - success and default profile"
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{playerManagerUrl}}/players"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{player-test-email}}",
+        "password": "{{player-test-password}}",
+        "nickname": "{{player-test-nickname}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("activePlayerId", "");
+        bru.setVar("integration-access-token", "");
+        bru.setVar("activePlayerCreatedByRun", res.status === 201 || res.status === 503 ? "true" : "false");
+        if (res.body && res.body.player && res.body.player.playerId) {
+          bru.setVar("activePlayerId", res.body.player.playerId);
+        }
+        if (res.body && res.body.access_token) {
+          bru.setVar("integration-access-token", res.body.access_token);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.player.email
+      operator: eq
+      value: "{{player-test-email}}"
+    - expression: res.body.player.nickname
+      operator: eq
+      value: "{{player-test-nickname}}"
+    - expression: res.body.player.avatar
+      operator: eq
+      value: ranger
+    - expression: res.body.player.bio
+      operator: eq
+      value: ""
+    - expression: res.body.player.playerId
+      operator: isNotEmpty
+    - expression: res.body.player.createdAt
+      operator: isNotEmpty
+    - expression: res.body.access_token
+      operator: isNotEmpty
+      value: ""
+    - expression: res.body.token_type
+      operator: eq
+      value: "Bearer"
+    - expression: res.body.expires_in
+      operator: eq
+      value: "300"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

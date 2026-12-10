@@ -1,7 +1,0 @@
-info:
-  name: 03_Collection_and_Team
-  type: folder
-  seq: 4
-
-request:
-  auth: inherit

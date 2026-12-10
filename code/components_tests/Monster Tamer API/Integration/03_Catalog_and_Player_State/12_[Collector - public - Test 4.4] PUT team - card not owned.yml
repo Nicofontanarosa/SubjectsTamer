@@ -1,0 +1,37 @@
+info:
+  name: "12_[Collector - public - Test 4.4] PUT team - card not owned"
+  type: http
+  seq: 12
+http:
+  method: PUT
+  url: "{{collectorUrl}}/players/{{activePlayerId}}/team"
+  body:
+    type: json
+    data: |-
+      {
+        "monsterIds": [
+          "{{starterMonsterId1}}",
+          "{{starterMonsterId2}}",
+          "{{monster_id_not_owned}}"
+        ]
+      }
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+      description: Not owned
+    - expression: res.body.error
+      operator: eq
+      value: not_owned
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

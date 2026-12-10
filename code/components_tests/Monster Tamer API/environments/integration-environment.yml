@@ -12,6 +12,12 @@ variables:
   - name: playerManagerUrl
     value: https://localhost:5000
     description: ""
+  - name: authenticatorUrl
+    value: https://localhost:5000
+    description: ""
+  - name: gatewayUrl
+    value: https://localhost:5000
+    description: ""
   - name: test-player-Id
     value: test-player-123
     description: ""

@@ -1,0 +1,32 @@
+info:
+  name: 12_[Authenticator - Integration] Battle helper account cannot log in
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{authenticatorUrl}}/auth/login"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{battle-helper-email}}",
+        "password": "{{player-test-password}}"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_credentials
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,47 @@
+info:
+  name: "04_[Player Manager - Test 13] Register - duplicate nickname"
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{playerManagerUrl}}/players"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{player-test-email-2}}",
+        "password": "{{player-test-password}}",
+        "nickname": "{{player-test-nickname}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("duplicateNicknamePlayerId", "");
+        bru.setVar("duplicate-nickname-access-token", "");
+        bru.setVar("duplicateNicknameAccountMayExist", res.status === 201 || res.status === 503 ? "true" : "false");
+        if (res.body && res.body.player && res.body.player.playerId) {
+          bru.setVar("duplicateNicknamePlayerId", res.body.player.playerId);
+        }
+        if (res.body && res.body.access_token) {
+          bru.setVar("duplicate-nickname-access-token", res.body.access_token);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "409"
+    - expression: res.body.error
+      operator: eq
+      value: account_exists
+    - expression: res.body.message
+      operator: eq
+      value: Nickname is already in use
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

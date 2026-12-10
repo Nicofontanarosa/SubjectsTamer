@@ -1,0 +1,29 @@
+info:
+  name: "01_[Collector - public - Test 3] GET collection - boss reward"
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{collectorUrl}}/players/{{activePlayerId}}/collection"
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.progress.owned
+      operator: gt
+      value: "3"
+    - expression: res.body.monsters.some(monster => monster.id === 'english-qualification')
+      operator: eq
+      value: true
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

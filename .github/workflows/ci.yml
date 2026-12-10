@@ -40,7 +40,9 @@ jobs:
 
       - name: Run component tests
         working-directory: code/tests/component_tests
-        run: bru run --env components-environments --cacert ../../secrets-test/ca-bundle.pem
+        run: |
+          bru run <test1> <test2> <test3> --env components-environments --cacert ../../secrets-test/ca-bundle.pem --sandbox=developer
+          bru run --env components-environments --cacert ../../secrets-test/ca-bundle.pem
 
       - name: Show component logs on failure
         if: failure()
@@ -79,15 +81,4 @@ jobs:
       - name: Stop full application
         if: always()
         working-directory: code
-        run: docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml down -v
-
-### Perché nella fase di integrazione avviamo subito `docker-compose.yml` insieme 
-### a `docker-compose.integration-battle.yml`:
-### Nella suite `Integration`, le sottocartelle vanno da `00_Gateway_check` fino 
-### a `06_Cleanup`, passando per `04_Battle` e `05_Cross-service_Verification`.
-### Avviare fin dall'inizio `docker-compose.yml` con l'override 
-### `tests/docker_tests/docker-compose.integration-battle.yml` carica in 
-### `game-manager` il catalogo con il boss a statistiche ridotte (mantenendo 
-### intatti tutti gli altri servizi e cataloghi), così l'intera cartella 
-### `Integration` può girare in sequenza con un unico comando `bru run 
-### Integration ...` senza dover ricreare container a metà esecuzione.
+        run: docker compose -f docker-compose.yml -f tests/docker-compose.integration-battle.yml down -v

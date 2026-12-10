@@ -3,7 +3,7 @@ name: authenticator-component
 services:
   authenticator:
     build:
-      context: ../../..
+      context: ../..
       dockerfile: authenticator/Dockerfile
     environment:
       AUTH_DATA_DIR: /data
@@ -35,7 +35,7 @@ services:
 
   seed:
     build:
-      context: ../../..
+      context: ../..
       dockerfile: authenticator/Dockerfile
     command: ["python", "/app/seed_test_db_authenticator.py"]
     environment:
@@ -50,12 +50,12 @@ volumes:
 
 secrets:
   ca:
-    file: ../../../secrets-test/ca-bundle.pem
+    file: ../../secrets-test/ca-bundle.pem
   authenticator_cert:
-    file: ../../../secrets-test/authenticator.crt
+    file: ../../secrets-test/authenticator.crt
   authenticator_key:
-    file: ../../../secrets-test/authenticator.key
+    file: ../../secrets-test/authenticator.key
   jwt_private:
-    file: ../../../secrets-test/jwt_private.pem
+    file: ../../secrets-test/jwt_private.pem
   jwt_public:
-    file: ../../../secrets-test/jwt_public.pem
+    file: ../../secrets-test/jwt_public.pem

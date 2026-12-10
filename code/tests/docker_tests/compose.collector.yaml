@@ -1,35 +1,35 @@
-name: player-manager-component
+name: collector
 
 services:
-  player-manager:
+  collector:
     build:
-      context: ../../..
-      dockerfile: player_manager/Dockerfile
+      context: ../..
+      dockerfile: collector/Dockerfile
     environment:
+      FLASK_APP: app.py
+      CATALOG_PATH: /app/shared/catalog-test.json
       DATA_DIR: /data
-      AUTHENTICATOR_URL: https://dependencies:5005
-      COLLECTOR_URL: https://dependencies:5005
-      ENCOUNTER_URL: https://dependencies:5005
-      GAME_MANAGER_URL: https://dependencies:5005
       CA_BUNDLE: /run/secrets/ca
       SERVICE_AUTH_TEST_MODE: "1"
+      AUTHENTICATOR_URL: https://dependencies:5005
     group_add:
       - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
     secrets:
       - ca
-      - source: player_manager_cert
+      - source: collector_cert
         target: cert
-      - source: player_manager_key
+      - source: collector_key
         target: key
     volumes:
-      - player-manager-test-data:/data
+      - collector-test-data:/data
+      - ../../shared/catalog-test.json:/app/shared/catalog-test.json:ro
     ports:
-      - "127.0.0.1:5008:5005"
+      - "127.0.0.1:5006:5005"
     depends_on:
-      seed:
-        condition: service_completed_successfully
       dependencies:
         condition: service_healthy
+      seed:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', timeout=2, context=ssl.create_default_context(cafile='/run/secrets/ca'))"]
       interval: 5s
@@ -39,21 +39,22 @@ services:
 
   seed:
     build:
-      context: ../../..
-      dockerfile: player_manager/Dockerfile
-    command: ["python", "/app/seed_test_db_player_manager.py"]
+      context: ../..
+      dockerfile: collector/Dockerfile
+    command: ["python", "/app/seed_test_db_collector.py"]
     environment:
-      DATA_DIR: /data
+      - CATALOG_PATH=/app/shared/catalog-test.json
+      - DATA_DIR=/data
     volumes:
-      - player-manager-test-data:/data
-      - ./seed_test_db_player_manager.py:/app/seed_test_db_player_manager.py:ro
+      - collector-test-data:/data
+      - ../../shared/catalog-test.json:/app/shared/catalog-test.json:ro
+      - ./seed_test_db_collector.py:/app/seed_test_db_collector.py:ro
     restart: "no"
 
+  # Stub condiviso, usato solo per simulare l'introspection nei component test.
   dependencies:
     build:
       context: ./player_manager_stub
-    ports:
-      - "127.0.0.1:5009:5005"
     group_add:
       - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
     secrets:
@@ -69,17 +70,18 @@ services:
       retries: 10
       start_period: 5s
 
+
 volumes:
-  player-manager-test-data:
+  collector-test-data:
 
 secrets:
-  ca:
-    file: ../../../secrets-test/ca-bundle.pem
-  player_manager_cert:
-    file: ../../../secrets-test/player-manager.crt
-  player_manager_key:
-    file: ../../../secrets-test/player-manager.key
   dependencies_cert:
-    file: ../../../secrets-test/dependencies.crt
+    file: ../../secrets-test/dependencies.crt
   dependencies_key:
-    file: ../../../secrets-test/dependencies.key
+    file: ../../secrets-test/dependencies.key
+  ca:
+    file: ../../secrets-test/ca-bundle.pem
+  collector_cert:
+    file: ../../secrets-test/collector.crt
+  collector_key:
+    file: ../../secrets-test/collector.key

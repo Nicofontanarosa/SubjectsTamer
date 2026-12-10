@@ -3,7 +3,7 @@ name: encounter
 services:
   encounter:
     build:
-      context: ../../..
+      context: ../..
       dockerfile: encounter/Dockerfile
     environment:
       FLASK_APP: app.py
@@ -22,7 +22,7 @@ services:
         target: key
     volumes:
       - encounter-test-data:/data
-      - ../../../shared/catalog-test.json:/app/shared/catalog-test.json:ro
+      - ../../shared/catalog-test.json:/app/shared/catalog-test.json:ro
     ports:
       - "127.0.0.1:5007:5005"
     depends_on:
@@ -39,7 +39,7 @@ services:
 
   seed:
     build:
-      context: ../../..
+      context: ../..
       dockerfile: encounter/Dockerfile
     command: ["python", "/app/seed_test_db_encounter.py"]
     environment:
@@ -47,7 +47,7 @@ services:
       - DATA_DIR=/data
     volumes:
       - encounter-test-data:/data
-      - ../../../shared/catalog-test.json:/app/shared/catalog-test.json:ro
+      - ../../shared/catalog-test.json:/app/shared/catalog-test.json:ro
       - ./seed_test_db_encounter.py:/app/seed_test_db_encounter.py:ro
     restart: "no"
 
@@ -76,15 +76,15 @@ volumes:
 
 secrets:
   dependencies_cert:
-    file: ../../../secrets-test/dependencies.crt
+    file: ../../secrets-test/dependencies.crt
   dependencies_key:
-    file: ../../../secrets-test/dependencies.key
+    file: ../../secrets-test/dependencies.key
   ca:
-    file: ../../../secrets-test/ca-bundle.pem
+    file: ../../secrets-test/ca-bundle.pem
   encounter_cert:
-    file: ../../../secrets-test/encounter.crt
+    file: ../../secrets-test/encounter.crt
   encounter_key:
-    file: ../../../secrets-test/encounter.key
+    file: ../../secrets-test/encounter.key
 
 # Cosa fa questo file:
 # Avvia il container del servizio encounter usando il Dockerfile dentro la cartella ./encounter.

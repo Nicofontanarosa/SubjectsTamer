@@ -3,4 +3,4 @@ services:
     environment:
       CATALOG_PATH: /app/shared/catalog-battle-integration.json
     volumes:
-      - ../../../shared/catalog-battle-integration.json:/app/shared/catalog-battle-integration.json:ro
+      - ./shared/catalog-battle-integration.json:/app/shared/catalog-battle-integration.json:ro

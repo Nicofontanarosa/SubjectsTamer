@@ -80,11 +80,11 @@ From the `code/` directory, start all four test stacks:
 ```sh
 if [ ! -f secrets-test/ca-bundle.pem ]; then ./scripts/make-secrets.sh; fi
 export SECRETS_GID="$(id -g)"
-docker compose -p collector-tests -f tests/component_tests/docker_tests/compose.collector.yaml up --build -d --wait &&
-docker compose -p encounter-tests -f tests/component_tests/docker_tests/compose.encounter.yaml up --build -d --wait &&
-docker compose -p player-manager-tests -f tests/component_tests/docker_tests/compose.player_manager.yaml up --build -d --wait &&
-docker compose -p game-manager-tests -f tests/component_tests/docker_tests/compose.game_manager.yaml up --build -d --wait &&
-docker compose -p authenticator-tests -f tests/component_tests/docker_tests/compose.authenticator.yaml up --build -d --wait
+docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml up --build -d --wait &&
+docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml up --build -d --wait &&
+docker compose -p player-manager-tests -f tests/docker_tests/compose.player_manager.yaml up --build -d --wait &&
+docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml up --build -d --wait &&
+docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml up --build -d --wait
 ```
 
 If startup fails with `500 Internal Server Error` referencing `~/.docker/desktop/docker.sock` or `buildx_buildkit_default`, the selected Docker Desktop engine/BuildKit is unavailable; this is not a Compose-file error. Check `docker context ls` and `docker version`. If the `default` context points to a running Docker Engine, switch to it and rerun the commands:
@@ -105,10 +105,10 @@ The same collection can be opened in the Bruno desktop app; select the `componen
 
 ```sh
 export SECRETS_GID="$(id -g)"
-docker compose -p collector-tests -f tests/component_tests/docker_tests/compose.collector.yaml down -v
-docker compose -p encounter-tests -f tests/component_tests/docker_tests/compose.encounter.yaml down -v
-docker compose -p player-manager-tests -f tests/component_tests/docker_tests/compose.player_manager.yaml down -v
-docker compose -p game-manager-tests -f tests/component_tests/docker_tests/compose.game_manager.yaml down -v
+docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml down -v
+docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml down -v
+docker compose -p player-manager-tests -f tests/docker_tests/compose.player_manager.yaml down -v
+docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml down -v
 ```
 
 # 🧩 Deterministic integration battle test
@@ -121,7 +121,7 @@ After starting the normal application stack, enable this fixture before running 
 
 ```sh
 export SECRETS_GID="$(id -g)"
-docker compose -f docker-compose.yml -f tests/integration_tests/docker-compose.integration-battle.yml up -d --build --force-recreate game-manager
+docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml up -d --build --force-recreate game-manager
 ```
 
 Run the integration folders in order so Bruno's runtime variables are available. After the integration run and cleanup, restore the normal Game Manager catalog:

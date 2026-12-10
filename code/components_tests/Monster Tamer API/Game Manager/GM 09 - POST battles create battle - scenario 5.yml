@@ -1,0 +1,43 @@
+# Scopo: Verifica la creazione di una battaglia con un team valido.
+# Come: Controlla HTTP 201, battleId non vuoto, stato in_progress e playerId; salva il battleId per il test successivo.
+# Collegato: Primo passaggio dello scenario 5; GM 10 riprende la battaglia creata qui.
+info:
+  name: GM 09 - POST /battles - scenario 5 - 201 created valid battle
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "resume-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("gmResumeBattleId", res.body.battleId);
+    - type: tests
+      code: |-
+        test("creates an active battle", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body.battleId).to.be.a("string").and.not.empty;
+          expect(res.body.status).to.equal("in_progress");
+          expect(res.body.playerId).to.equal("resume-player");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

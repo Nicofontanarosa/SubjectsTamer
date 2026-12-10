@@ -1,0 +1,36 @@
+# Scopo: Verifica che la creazione rifiuti una richiesta priva di playerId.
+# Come: Invia un oggetto JSON vuoto e controlla HTTP 400 / invalid_player.
+# Collegato: Variante dello scenario 2; GM 03 prova un playerId numerico e GM 43 una stringa vuota.
+info:
+  name: GM 02 - POST /battles - scenario 2 - 400 missing playerId
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {}
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_player
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

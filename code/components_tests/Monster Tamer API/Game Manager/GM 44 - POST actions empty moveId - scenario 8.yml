@@ -1,0 +1,40 @@
+# Scopo: Verifica che moveId come stringa vuota non identifichi un attaccante valido.
+# Come: Invia un moveId vuoto sulla battaglia attiva preparata da GM 13; atteso HTTP 400 / invalid_attacker.
+# Collegato: Dipende da GM 13; completa le validazioni dello scenario 8 insieme a GM 14-17.
+info:
+  name: GM 44 - POST /battles/{battleId}/actions - scenario 8 - 400 empty moveId
+  type: http
+  seq: 44
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmResumeBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "attack",
+        "moveId": "",
+        "playerId": "resume-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_attacker
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

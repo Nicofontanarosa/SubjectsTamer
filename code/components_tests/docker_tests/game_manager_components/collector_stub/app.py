@@ -60,8 +60,8 @@ def add_reward(player_id):
     if player_id == "reward-retry":
         with lock:
             reward_calls[player_id] += 1
-            first_attempt = reward_calls[player_id] == 1
-        if first_attempt:
+            attempt = reward_calls[player_id]
+        if attempt <= 2:
             return jsonify({"error": "simulated_reward_failure"}), 503
 
     body = request.get_json(silent=True)

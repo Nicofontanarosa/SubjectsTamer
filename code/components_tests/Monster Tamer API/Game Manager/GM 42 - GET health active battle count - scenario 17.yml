@@ -1,0 +1,29 @@
+# Scopo: Verifica lo stato del servizio e il numero di battaglie attive dopo i test con stato.
+# Come: Invia GET /health e verifica HTTP 200, status, service e activeBattles numerico pari a 4.
+# Collegato: Scenario 17; controlla il numero di battaglie attive: quella di GM09, GM25, GM31 e GM37
+info:
+  name: GM 42 - GET /health - scenario 17 - 200 active battle count
+  type: http
+  seq: 42
+
+http:
+  method: GET
+  url: "{{gameManagerUrl}}/health"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("returns three unfinalized battles after scenarios", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.service).to.equal("game-manager");
+          expect(res.body.activeBattles).to.be.a("number");
+          expect(res.body.activeBattles).to.equal(4);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

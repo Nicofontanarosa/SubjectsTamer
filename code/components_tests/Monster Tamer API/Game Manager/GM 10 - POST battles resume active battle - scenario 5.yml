@@ -1,0 +1,39 @@
+# Scopo: Verifica che una battaglia attiva venga ripresa anziché duplicata.
+# Come: Ripete POST /battles per lo stesso giocatore e controlla HTTP 200 e lo stesso battleId salvato da GM 09.
+# Collegato: Secondo passaggio dello scenario 5; dipende da GM 09.
+info:
+  name: GM 10 - POST /battles - scenario 5 - 200 existing battle resumed
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "resume-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("returns the already active battle", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.battleId).to.equal(bru.getVar("gmResumeBattleId"));
+          expect(res.body.status).to.equal("in_progress");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

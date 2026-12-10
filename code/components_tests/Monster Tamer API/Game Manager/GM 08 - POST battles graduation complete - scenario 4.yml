@@ -1,0 +1,38 @@
+# Scopo: Verifica il rifiuto di una nuova battaglia quando il giocatore ha completato la collezione.
+# Come: Lo stub restituisce tutte le carte del catalogo come già possedute; atteso HTTP 409 / graduated.
+# Collegato: Scenario 4; test autonomo.
+info:
+  name: GM 08 - POST /battles - scenario 4 - 409 graduation complete
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "collector-graduated"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "409"
+    - expression: res.body.error
+      operator: eq
+      value: graduated
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

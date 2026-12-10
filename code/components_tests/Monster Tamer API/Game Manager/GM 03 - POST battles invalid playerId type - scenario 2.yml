@@ -1,0 +1,38 @@
+# Scopo: Verifica che playerId non possa essere di tipo diverso da stringa.
+# Come: Invia playerId numerico e controlla HTTP 400 / invalid_player.
+# Collegato: Variante dello scenario 2; GM 02 prova il campo mancante e GM 43 il valore vuoto.
+info:
+  name: GM 03 - POST /battles - scenario 2 - 400 invalid playerId type
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": 123
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_player
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

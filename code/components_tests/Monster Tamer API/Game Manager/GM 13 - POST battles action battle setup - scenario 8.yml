@@ -1,0 +1,41 @@
+# Scopo: Prepara una battaglia attiva per le verifiche delle azioni.
+# Come: Crea una battaglia valida con POST /battles e salva il battleId per le richieste successive.
+# Collegato: Preparazione dello scenario 8; GM 14-17 e GM 44 usano questa battaglia. GM 18 la riutilizza nello scenario 9.
+info:
+  name: GM 13 - POST /battles - scenario 8 - 201 action battle setup
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "action-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("gmActionBattleId", res.body.battleId);
+    - type: tests
+      code: |-
+        test("creates the battle used by action scenarios", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body.status).to.equal("in_progress");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

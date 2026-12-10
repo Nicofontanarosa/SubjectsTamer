@@ -1,0 +1,45 @@
+# Scopo: Verifica vittoria, ricompensa, guarigione del team e persistenza della cronologia.
+# Come: Attacca nella battaglia preparata da GM 20; controlla HTTP 200, vittoria, finalizzazione, ricompensa attesa, turno completo e ripristino degli HP.
+# Collegato: Dipende da GM 20; Collector ed Encounter devono accettare le scritture.
+info:
+  name: GM 21 - POST /battles/{battleId}/actions - scenario 10 - 200 win reward and history saved
+  type: http
+  seq: 21
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmWinBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "attack",
+        "moveId": "programming-algorithms",
+        "playerId": "win-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("wins, receives the boss and finalizes the battle", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.status).to.equal("won");
+          expect(res.body.result).to.equal("win");
+          expect(res.body.finalized).to.equal(true);
+          expect(res.body.reward.id).to.equal(bru.getVar("gmWinningBossId"));
+          expect(res.body.activeTurn).to.equal("complete");
+          expect(res.body.team[0].currentHp).to.equal(res.body.team[0].stats.hp);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

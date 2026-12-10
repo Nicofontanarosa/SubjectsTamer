@@ -19,8 +19,8 @@ def record_encounter():
     if player_id in ("history-retry", "history-abandon-retry"):
         with lock:
             encounter_calls[player_id] += 1
-            first_attempt = encounter_calls[player_id] == 1
-        if first_attempt:
+            attempt = encounter_calls[player_id]
+        if attempt <= 2:
             return jsonify({"error": "simulated_history_failure"}), 503
 
     if not isinstance(body, dict) or not body.get("battleId"):

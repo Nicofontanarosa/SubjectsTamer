@@ -1,0 +1,29 @@
+# Scopo: Verifica che la cancellazione sia idempotente.
+# Come: Ripete DELETE dopo la ricreazione eseguita da GM 40; atteso ancora HTTP 204.
+# Collegato: Quarto passaggio dello scenario 16; completa la sequenza GM 38-41.
+info:
+  name: GM 41 - DELETE /internal/players/{playerId}/battles - scenario 16 - 204 repeated delete
+  type: http
+  seq: 41
+
+http:
+  method: DELETE
+  url: "{{gameManagerUrl}}/internal/players/delete-player/battles"
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

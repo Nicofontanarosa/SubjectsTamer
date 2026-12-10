@@ -1,0 +1,40 @@
+# Scopo: Verifica il primo errore Encounter durante la persistenza della cronologia dopo una vittoria.
+# Come: Conclude la battaglia preparata da GM 28; Encounter rifiuta il primo tentativo e il GM restituisce HTTP 503 / synchronization_pending.
+# Collegato: Secondo passaggio dello scenario 13; GM 30 e GM 31 ritentano con POST /battles.
+info:
+  name: GM 29 - POST /battles/{battleId}/actions - scenario 13 - 503 first history synchronization failure
+  type: http
+  seq: 29
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmHistoryRetryBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "attack",
+        "moveId": "programming-algorithms",
+        "playerId": "history-retry"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "503"
+    - expression: res.body.error
+      operator: eq
+      value: synchronization_pending
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

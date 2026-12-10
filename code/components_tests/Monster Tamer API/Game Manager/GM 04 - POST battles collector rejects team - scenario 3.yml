@@ -1,0 +1,38 @@
+# Scopo: Verifica la traduzione del rifiuto esplicito del Collector.
+# Come: Lo stub restituisce HTTP 503 per il caricamento del team; il Game Manager deve restituire HTTP 409 / team_unavailable.
+# Collegato: Variante 1 dello scenario 3; GM 05-07 coprono timeout e risposte Collector non valide.
+info:
+  name: GM 04 - POST /battles - scenario 3 - 409 Collector rejects team
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "collector-team-unavailable"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "409"
+    - expression: res.body.error
+      operator: eq
+      value: team_unavailable
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

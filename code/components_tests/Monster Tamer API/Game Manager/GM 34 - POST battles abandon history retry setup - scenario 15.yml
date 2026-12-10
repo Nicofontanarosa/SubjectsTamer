@@ -1,0 +1,41 @@
+# Scopo: Prepara una battaglia per testare il retry della cronologia dopo un abbandono.
+# Come: Crea una battaglia per history-abandon-retry e salva il battleId.
+# Collegato: Primo passaggio dello scenario 15; GM 35 provoca il primo errore, GM 36 e GM 37 eseguono i retry.
+info:
+  name: GM 34 - POST /battles - scenario 15 - 201 abandon history retry setup
+  type: http
+  seq: 34
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "history-abandon-retry"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("gmAbandonRetryBattleId", res.body.battleId);
+    - type: tests
+      code: |-
+        test("creates the abandon history retry battle", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body.status).to.equal("in_progress");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

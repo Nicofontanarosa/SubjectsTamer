@@ -1,0 +1,32 @@
+info:
+  name: '[Game Manager - Test 48] Access security - wrong owner'
+  type: http
+  seq: 48
+http:
+  method: POST
+  url: '{{gameManagerUrl}}/battles'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
+  - name: Authorization
+    value: Bearer component-player-token
+  body:
+    type: json
+    data: "{\n  \"playerId\": \"test-player-secondary\"\n}"
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '403'
+  - expression: res.body.error
+    operator: eq
+    value: forbidden
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

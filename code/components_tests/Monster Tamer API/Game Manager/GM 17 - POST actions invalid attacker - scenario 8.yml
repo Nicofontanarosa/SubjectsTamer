@@ -1,0 +1,40 @@
+# Scopo: Verifica che l'attaccante appartenga al team attivo.
+# Come: Invia un moveId estraneo alla squadra della battaglia preparata da GM 13; attesi HTTP 400 / invalid_attacker.
+# Collegato: Dipende da GM 13; GM 16 e GM 44 coprono moveId mancante e vuoto.
+info:
+  name: GM 17 - POST /battles/{battleId}/actions - scenario 8 - 400 invalid attacker
+  type: http
+  seq: 17
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmActionBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "attack",
+        "moveId": "not-in-the-team",
+        "playerId": "action-player"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_attacker
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

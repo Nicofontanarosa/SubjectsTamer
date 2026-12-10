@@ -13,6 +13,7 @@ services:
       SERVICE_AUTH_TEST_MODE: "1"
       AUTHENTICATOR_URL: https://dependencies:5005
       BATTLE_TTL_MINUTES: "30"
+      RECONCILIATION_INTERVAL_SECONDS: "3600"
     group_add:
       - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
     secrets:
@@ -116,3 +117,5 @@ secrets:
     file: ../../secrets-test/encounter-stub.crt
   encounter_stub_key:
     file: ../../secrets-test/encounter-stub.key
+
+    #per rieseguire il test fare "docker compose -p game-manager-tests -f components_tests/docker_tests/compose.game_manager.yaml down -v" vedi readme.md

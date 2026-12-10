@@ -1,0 +1,29 @@
+# Scopo: Verifica la cancellazione delle battaglie temporanee del giocatore.
+# Come: Invia DELETE per delete-player dopo la creazione eseguita da GM 38; atteso HTTP 204.
+# Collegato: Secondo passaggio dello scenario 16; GM 40 verifica indirettamente la rimozione e GM 41 ripete la cancellazione.
+info:
+  name: GM 39 - DELETE /internal/players/{playerId}/battles - scenario 16 - 204 deleted
+  type: http
+  seq: 39
+
+http:
+  method: DELETE
+  url: "{{gameManagerUrl}}/internal/players/delete-player/battles"
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -1,0 +1,37 @@
+info:
+  name: '[Game Manager - Test 52] Access security - valid JWT creates own battle'
+  type: http
+  seq: 52
+http:
+  method: POST
+  url: '{{gameManagerUrl}}/battles'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
+  - name: Authorization
+    value: Bearer component-player-token
+  body:
+    type: json
+    data: "{\n  \"playerId\": \"{{test-player-Id}}\"\n}"
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '201'
+  - expression: res.body.playerId
+    operator: eq
+    value: '{{test-player-Id}}'
+  - expression: res.body.status
+    operator: eq
+    value: in_progress
+  - expression: res.body.battleId
+    operator: isNotEmpty
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

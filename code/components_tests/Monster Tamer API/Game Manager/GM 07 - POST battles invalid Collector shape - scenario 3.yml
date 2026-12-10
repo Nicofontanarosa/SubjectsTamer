@@ -1,0 +1,38 @@
+# Scopo: Verifica la validazione della struttura della risposta Collector.
+# Come: Lo stub restituisce un campo team con forma non valida; atteso HTTP 502 / team_unavailable.
+# Collegato: Variante 4 dello scenario 3; GM 06 verifica il JSON malformato.
+info:
+  name: GM 07 - POST /battles - scenario 3 - 502 invalid Collector shape
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "collector-team-invalid-shape"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "502"
+    - expression: res.body.error
+      operator: eq
+      value: team_unavailable
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

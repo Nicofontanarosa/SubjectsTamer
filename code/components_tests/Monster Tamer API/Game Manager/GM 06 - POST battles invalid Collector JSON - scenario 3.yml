@@ -1,0 +1,38 @@
+# Scopo: Verifica il rifiuto di una risposta Collector con JSON non decodificabile.
+# Come: Lo stub restituisce HTTP 200 con JSON malformato; atteso HTTP 502 / team_unavailable.
+# Collegato: Variante 3 dello scenario 3; GM 07 verifica una struttura JSON decodificabile ma non valida.
+info:
+  name: GM 06 - POST /battles - scenario 3 - 502 invalid Collector JSON
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "collector-team-invalid-json"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "502"
+    - expression: res.body.error
+      operator: eq
+      value: team_unavailable
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

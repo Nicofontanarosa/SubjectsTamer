@@ -3,7 +3,7 @@ name: game-manager-component-tests
 services:
   game-manager:
     build:
-      context: ../..
+      context: ../../..
       dockerfile: game_manager/Dockerfile
     environment:
       CATALOG_PATH: /app/shared/catalog-test.json
@@ -44,7 +44,7 @@ services:
     environment:
       CATALOG_PATH: /app/catalog-test.json
     volumes:
-      - ../../shared/catalog-test.json:/app/catalog-test.json:ro
+      - ../../../shared/catalog-test.json:/app/catalog-test.json:ro
     group_add:
       - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
     secrets:
@@ -100,22 +100,22 @@ services:
 
 secrets:
   dependencies_cert:
-    file: ../../secrets-test/dependencies.crt
+    file: ../../../secrets-test/dependencies.crt
   dependencies_key:
-    file: ../../secrets-test/dependencies.key
+    file: ../../../secrets-test/dependencies.key
   ca:
-    file: ../../secrets-test/ca-bundle.pem
+    file: ../../../secrets-test/ca-bundle.pem
   game_manager_cert:
-    file: ../../secrets-test/game-manager.crt
+    file: ../../../secrets-test/game-manager.crt
   game_manager_key:
-    file: ../../secrets-test/game-manager.key
+    file: ../../../secrets-test/game-manager.key
   collector_stub_cert:
-    file: ../../secrets-test/collector-stub.crt
+    file: ../../../secrets-test/collector-stub.crt
   collector_stub_key:
-    file: ../../secrets-test/collector-stub.key
+    file: ../../../secrets-test/collector-stub.key
   encounter_stub_cert:
-    file: ../../secrets-test/encounter-stub.crt
+    file: ../../../secrets-test/encounter-stub.crt
   encounter_stub_key:
-    file: ../../secrets-test/encounter-stub.key
+    file: ../../../secrets-test/encounter-stub.key
 
-    #per rieseguire il test fare "docker compose -p game-manager-tests -f components_tests/docker_tests/compose.game_manager.yaml down -v" vedi readme.md
+

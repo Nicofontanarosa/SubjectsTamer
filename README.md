@@ -58,13 +58,16 @@ SECRETS_GID="$(id -g)" docker compose down
 
 This stops the services but preserves player accounts, collections, and history. To permanently delete that data as well, run `docker compose down --volumes` instead.
 
+-----------
+
 Player Manager, Collector, Encounter, and Game Manager each own an isolated SQLite database. Game Manager keeps only in-progress battles in process memory; inactivity for 30 minutes or a Game Manager restart discards that temporary state without recording a loss. Explicit abandonment is saved as a loss. Completed battle propagation state is stored in Game Manager's `game_manager.sqlite`; an in-process recovery worker retries unfinished Collector/Encounter updates, and another battle for that player is blocked until synchronization finishes or the result is permanently cancelled.
 
 Game Manager logs at `LOG_LEVEL` (default `INFO`) using timestamp, severity, logger, event name, and structured `key=value` diagnostic fields. Propagation and retry diagnostics include battle/player IDs, service, endpoint, HTTP method, response status or network/timeout category, attempt, payload, response body, and detail. Permanent 4xx responses are logged at `ERROR` and are not retried; each compensating DELETE result is logged separately. The OpenAPI contracts define item-scoped compensation operations—remove one Collector card or one Encounter by player and battle ID—which must return 204 when the item is already absent as well as when removed. Game Manager only marks compensation successful after a successful DELETE response; transient DELETE failures remain pending and keep the player blocked, while permanent compensation failures are recorded and reported without claiming success.
 
+-------------
 # 🧪 Component tests with Bruno
 
-The Bruno collection in `components_tests/Monster Tamer API/` contains component tests for Collector, Encounter, Player Manager, and Game Manager. Its `components-environments` environment points to the isolated test services on ports 5006–5010; it does not use the application stack in `docker-compose.yml`.
+The Bruno collection in `tests/component_tests/` contains component tests for Authenticator, Collector, Encounter, Player Manager, and Game Manager. Its `components-environment` environment points to the isolated test services on ports 5006–5011; it does not use the application stack in `docker-compose.yml`.
 
 Requirements: Docker with the Compose plugin and the Bruno CLI. If the CLI is not installed, install it once with:
 
@@ -77,10 +80,11 @@ From the `code/` directory, start all four test stacks:
 ```sh
 if [ ! -f secrets-test/ca-bundle.pem ]; then ./scripts/make-secrets.sh; fi
 export SECRETS_GID="$(id -g)"
-docker compose -p collector-tests -f components_tests/docker_tests/compose.collector.yaml up --build -d --wait &&
-docker compose -p encounter-tests -f components_tests/docker_tests/compose.encounter.yaml up --build -d --wait &&
-docker compose -p player-manager-tests -f components_tests/docker_tests/compose.player_manager.yaml up --build -d --wait &&
-docker compose -p game-manager-tests -f components_tests/docker_tests/compose.game_manager.yaml up --build -d --wait
+docker compose -p collector-tests -f tests/component_tests/docker_tests/compose.collector.yaml up --build -d --wait &&
+docker compose -p encounter-tests -f tests/component_tests/docker_tests/compose.encounter.yaml up --build -d --wait &&
+docker compose -p player-manager-tests -f tests/component_tests/docker_tests/compose.player_manager.yaml up --build -d --wait &&
+docker compose -p game-manager-tests -f tests/component_tests/docker_tests/compose.game_manager.yaml up --build -d --wait &&
+docker compose -p authenticator-tests -f tests/component_tests/docker_tests/compose.authenticator.yaml up --build -d --wait
 ```
 
 If startup fails with `500 Internal Server Error` referencing `~/.docker/desktop/docker.sock` or `buildx_buildkit_default`, the selected Docker Desktop engine/BuildKit is unavailable; this is not a Compose-file error. Check `docker context ls` and `docker version`. If the `default` context points to a running Docker Engine, switch to it and rerun the commands:
@@ -93,7 +97,7 @@ docker version
 Then run the full Bruno collection over HTTPS from the collection root:
 
 ```sh
-cd "components_tests/Monster Tamer API"
+cd "tests/component_tests"
 bru run --env components-environments --cacert ../../secrets-test/ca-bundle.pem
 ```
 
@@ -101,23 +105,23 @@ The same collection can be opened in the Bruno desktop app; select the `componen
 
 ```sh
 export SECRETS_GID="$(id -g)"
-docker compose -p collector-tests -f components_tests/docker_tests/compose.collector.yaml down -v
-docker compose -p encounter-tests -f components_tests/docker_tests/compose.encounter.yaml down -v
-docker compose -p player-manager-tests -f components_tests/docker_tests/compose.player_manager.yaml down -v
-docker compose -p game-manager-tests -f components_tests/docker_tests/compose.game_manager.yaml down -v
+docker compose -p collector-tests -f tests/component_tests/docker_tests/compose.collector.yaml down -v
+docker compose -p encounter-tests -f tests/component_tests/docker_tests/compose.encounter.yaml down -v
+docker compose -p player-manager-tests -f tests/component_tests/docker_tests/compose.player_manager.yaml down -v
+docker compose -p game-manager-tests -f tests/component_tests/docker_tests/compose.game_manager.yaml down -v
 ```
 
 # 🧩 Deterministic integration battle test
 
 The Bruno integration test for a boss victory uses the real Game Manager, Collector, Encounter, and application databases. To make the victory repeatable, only the Game Manager loads a test catalog containing one low-stat boss; Collector and Encounter continue using the normal catalog and databases.
 
-For Bruno Desktop, open the `Monster Tamer API` collection and select the `integration-environment` environment. Its service URLs go through the local gateway at `https://localhost:5000`, whose certificate is signed by the project-local development CA. Since the certificates are generated locally and are not included in the repository, first generate them as described in Quickstart. Then, in Bruno, open **Preferences → General**, enable **Use Custom CA Certificate**, and select `secrets/ca-bundle.pem`. Do not select `secrets-test/ca-bundle.pem`; that bundle is for the isolated component-test services. See Bruno's [custom CA certificate instructions](https://docs.usebruno.com/auth/add-and-manage-certs).
+For Bruno Desktop, open the `tests/integration_tests` collection and select the `integration-environment` environment. Its service URLs go through the local gateway at `https://localhost:5000`, whose certificate is signed by the project-local development CA. Since the certificates are generated locally and are not included in the repository, first generate them as described in Quickstart. Then, in Bruno, open **Preferences → General**, enable **Use Custom CA Certificate**, and select `secrets/ca-bundle.pem`. Do not select `secrets-test/ca-bundle.pem`; that bundle is for the isolated component-test services. See Bruno's [custom CA certificate instructions](https://docs.usebruno.com/auth/add-and-manage-certs).
 
 After starting the normal application stack, enable this fixture before running the Bruno `Integration/04_Battle` folder. Then run `Integration/05_Cross-service_Verification` to check the persisted Collector reward and Encounter history, followed by `Integration/06_Cleanup`:
 
 ```sh
 export SECRETS_GID="$(id -g)"
-docker compose -f docker-compose.yml -f docker-compose.integration-battle.yml up -d --build --force-recreate game-manager
+docker compose -f docker-compose.yml -f tests/integration_tests/docker-compose.integration-battle.yml up -d --build --force-recreate game-manager
 ```
 
 Run the integration folders in order so Bruno's runtime variables are available. After the integration run and cleanup, restore the normal Game Manager catalog:
@@ -127,6 +131,36 @@ docker compose -f docker-compose.yml up -d --build --force-recreate game-manager
 ```
 
 Do not use the battle fixture for normal gameplay.
+
+## 📈 Load tests with Locust
+
+Run these commands from `code/`. First complete the certificate setup and start the application stack as described above; `secrets/ca-bundle.pem` is used to verify the local Gateway certificate. Install Locust once with `python -m pip install locust`.
+
+Create 120 accounts through the public Gateway. The script prompts for a password (at least 10 characters); alternatively, set `LOADTEST_PASSWORD` in the environment. The local credentials file is ignored by Git because it contains passwords:
+
+```sh
+python manage_loadtest_users.py --ca-bundle secrets/ca-bundle.pem create --count 120
+```
+
+Run each load profile separately from the same directory. Each test lasts about 30 seconds, starts at 5 users per second, and uses a distinct account for each virtual user:
+
+```sh
+locust -f locustfile.py --headless --users 10 --spawn-rate 5 --run-time 30s
+locust -f locustfile.py --headless --users 50 --spawn-rate 5 --run-time 30s
+locust -f locustfile.py --headless --users 100 --spawn-rate 5 --run-time 30s
+```
+
+The Locust tasks exercise the five Hall requests: profile, collection, catalog, encounter history, and tutorial. Login is performed once in `on_start`; the API does not issue session tokens. The script uses the locally generated CA bundle by default and lets request/response validation failures affect Locust metrics.
+
+After all runs, delete the test accounts and their associated game data through `DELETE /players/{playerId}`:
+
+```sh
+python manage_loadtest_users.py --ca-bundle secrets/ca-bundle.pem cleanup
+```
+
+If cleanup reports failures, the remaining accounts stay in `loadtest_users.json` so the command can be retried. The account manager accepts `--base-url`, `--ca-bundle`, and `--users-file` options; the Locust file accepts the corresponding `LOADTEST_BASE_URL`, `LOADTEST_CA_BUNDLE`, and `LOADTEST_USERS_FILE` environment variables.
+
+Player Manager, Collector, and Encounter each own a persistent SQLite database. Active battle state is held in Game Manager memory and is discarded after 30 minutes of inactivity or when Game Manager restarts. Completed history and rewards are saved before a battle is reported complete.
 
 # ⚙️ How does it work?
 

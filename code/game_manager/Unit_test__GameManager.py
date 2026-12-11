@@ -34,6 +34,40 @@ def test__player_id_from_request__accepts_only_non_empty_strings(body, expected)
     # Il playerId è valido solo se il corpo è un dizionario con una stringa non vuota.
     assert game_manager.player_id_from_request(body) == expected
 
+
+def test__delete_completed_battles__removes_only_target_player(tmp_path):
+    database_path = tmp_path / "game_manager.sqlite"
+    connection = sqlite3.connect(database_path)
+    connection.execute(
+        "CREATE TABLE completed_battles "
+        "(battle_id TEXT PRIMARY KEY, player_id TEXT NOT NULL)"
+    )
+    connection.executemany(
+        "INSERT INTO completed_battles (battle_id, player_id) VALUES (?, ?)",
+        [
+            ("battle-p1", "p1"),
+            ("battle-p1-other", "p1"),
+            ("battle-p2", "p2"),
+        ],
+    )
+    connection.commit()
+    connection.close()
+
+    with patch.object(
+        game_manager,
+        "connect",
+        side_effect=lambda _: sqlite3.connect(database_path),
+    ):
+        game_manager.delete_completed_battles("p1")
+
+    with sqlite3.connect(database_path) as connection:
+        remaining = connection.execute(
+            "SELECT battle_id, player_id FROM completed_battles ORDER BY battle_id"
+        ).fetchall()
+
+    assert remaining == [("battle-p2", "p2")]
+
+
 #2
 def test_alive_monster_in_team_excludes_knocked_out_members():
     battle = {

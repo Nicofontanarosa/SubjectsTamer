@@ -168,6 +168,15 @@ def save_completed_battle(record):
         )
 
 
+def delete_completed_battles(player_id):
+    """Remove every persisted completed battle belonging to a player."""
+    with connect("game_manager.sqlite") as db:
+        db.execute(
+            f"DELETE FROM {COMPLETED_BATTLES_TABLE} WHERE player_id = ?",  # nosec B608
+            (player_id,),
+        )
+
+
 def get_pending_battles(player_id=None):
     """Return non-finalized durable results in stable order for recovery."""
     with connect("game_manager.sqlite") as db:
@@ -1102,8 +1111,9 @@ def play_action(battle_id):
 
 @app.delete("/internal/players/<player_id>/battles")
 def delete_player_battles(player_id):
-    # Rimuove tutte le battaglie del giocatore e il relativo indice delle battaglie attive.
+    # Rimuove i risultati persistiti, le battaglie temporanee e il relativo indice.
     with BATTLE_LOCK:
+        delete_completed_battles(player_id)
         battle_ids = [
             battle_id
             for battle_id, battle in BATTLES.items()

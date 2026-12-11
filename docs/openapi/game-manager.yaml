@@ -75,7 +75,7 @@ paths:
           in: path
           required: true
           schema: { type: string }
-      summary: Clear temporary battles during account deletion
+      summary: Clear all battles during account deletion
       responses:
         "204": { description: Player battle state removed }
         "401": { description: Missing or invalid service credentials }

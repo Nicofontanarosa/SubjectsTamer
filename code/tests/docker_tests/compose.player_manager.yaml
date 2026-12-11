@@ -48,6 +48,8 @@ services:
     environment:
       DATA_DIR: /data
       DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_key
+    group_add:
+      - "${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}"
     volumes:
       - player-manager-test-data:/data
       - ./seed_test_db_player_manager.py:/app/seed_test_db_player_manager.py:ro

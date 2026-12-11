@@ -136,10 +136,23 @@ Do not use the battle fixture for normal gameplay.
 
 Run these commands from `code/`. First complete the certificate setup and start the application stack as described above; `secrets/ca-bundle.pem` is used to verify the local Gateway certificate. Install Locust once with `python -m pip install locust`.
 
+For load tests, start or recreate the Gateway with the dedicated override `gateway_carico.yml`. This override raises only the registration and login limits to 200 and 300 attempts per 60-second SQLite window respectively, leaving ports, certificates, volumes and network configuration unchanged:
+
+```sh
+export SECRETS_GID="$(id -g)"
+docker compose -f docker-compose.yml -f gateway_carico.yml up -d --build --force-recreate gateway
+```
+
+The higher limits make room for account creation and concurrent virtual-user login; `REGISTRATION_RATE_LIMIT=200` and `LOGIN_RATE_LIMIT=300` apply within the Gateway's fixed `RATE_WINDOW=60`-second SQLite window (`/tmp/gateway-rate-limit.sqlite`) and do not alter the normal application defaults. At the end of the tests, or whenever load-test limits are no longer needed, recreate the Gateway with the base Compose file only:
+
+```sh
+docker compose -f docker-compose.yml up -d --build --force-recreate gateway
+```
+
 Create 120 accounts through the public Gateway. The script prompts for a password (at least 10 characters); alternatively, set `LOADTEST_PASSWORD` in the environment. The local credentials file is ignored by Git because it contains passwords:
 
 ```sh
-python manage_loadtest_users.py --ca-bundle secrets/ca-bundle.pem create --count 120
+python3 manage_loadtest_users.py --ca-bundle secrets/ca-bundle.pem create --count 120
 ```
 
 Run each load profile separately from the same directory. Each test lasts about 30 seconds, starts at 5 users per second, and uses a distinct account for each virtual user:
@@ -150,12 +163,12 @@ locust -f locustfile.py --headless --users 50 --spawn-rate 5 --run-time 30s
 locust -f locustfile.py --headless --users 100 --spawn-rate 5 --run-time 30s
 ```
 
-The Locust tasks exercise the five Hall requests: profile, collection, catalog, encounter history, and tutorial. Login is performed once in `on_start`; the API does not issue session tokens. The script uses the locally generated CA bundle by default and lets request/response validation failures affect Locust metrics.
+The Locust tasks exercise the five Hall requests: profile, collection, catalog, encounter history, and tutorial. Login is performed once in `on_start()`, which extracts `access_token` from `POST /auth/login` and sends `Authorization: Bearer <token>` on the authenticated Hall requests. The script uses the locally generated CA bundle by default and lets request/response validation failures affect Locust metrics.
 
-After all runs, delete the test accounts and their associated game data through `DELETE /players/{playerId}`:
+After all runs, delete the test accounts and their associated game data. Cleanup logs in with each saved email/password, obtains a fresh access token, and sends `Authorization: Bearer <token>` with `DELETE /players/{playerId}`:
 
 ```sh
-python manage_loadtest_users.py --ca-bundle secrets/ca-bundle.pem cleanup
+python3 manage_loadtest_users.py --ca-bundle secrets/ca-bundle.pem cleanup
 ```
 
 If cleanup reports failures, the remaining accounts stay in `loadtest_users.json` so the command can be retried. The account manager accepts `--base-url`, `--ca-bundle`, and `--users-file` options; the Locust file accepts the corresponding `LOADTEST_BASE_URL`, `LOADTEST_CA_BUNDLE`, and `LOADTEST_USERS_FILE` environment variables.

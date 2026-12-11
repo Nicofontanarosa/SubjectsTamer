@@ -1,0 +1,5 @@
+services:
+  gateway:
+    environment:
+      REGISTRATION_RATE_LIMIT: "200"
+      LOGIN_RATE_LIMIT: "300"

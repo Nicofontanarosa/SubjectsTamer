@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SECRETS_GID: "1001"
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the Bruno CLI
+        run: npm install -g @usebruno/cli@4.3.0
+
+      - name: Generate TLS certificates and set SECRETS_GID
+        working-directory: code
+        run: |
+          ./scripts/make-secrets.sh
+          echo "SECRETS_GID=$(id -g)" >> "$GITHUB_ENV"
+
+      # 1. COMPONENT TESTS (5 microservizi + relativi stub/DB)
+      - name: Start component test stacks
+        working-directory: code
+        run: |
+          docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml up --build -d --wait
+          docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml up --build -d --wait
+          docker compose -p player-manager-tests -f tests/docker_tests/compose.player_manager.yaml up --build -d --wait
+          docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml up --build -d --wait
+          docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml up --build -d --wait
+
+      - name: Run component tests
+        working-directory: code/tests/component_tests
+        run: |
+          bru run Authenticator --env components-environments --cacert ../../secrets-test/ca-bundle.pem --sandbox=developer
+          bru run Collector Encounter "Game Manager" "Player Manager" --env components-environments --cacert ../../secrets-test/ca-bundle.pem
+
+      - name: Show component logs on failure
+        if: failure()
+        working-directory: code
+        run: |
+          docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml logs
+          docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml logs
+          docker compose -p player-manager-tests -f tests/docker_tests/compose.player_manager.yaml logs
+          docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml logs
+          docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml logs
+
+      - name: Stop component test stacks
+        if: always()
+        working-directory: code
+        run: |
+          docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml down -v
+          docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml down -v
+          docker compose -p player-manager-tests -f tests/docker_tests/compose.player_manager.yaml down -v
+          docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml down -v
+          docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml down -v
+
+      # 2. INTEGRATION TESTS (applicazione completa + catalogo boss deterministico)
+      - name: Start full application with deterministic battle catalog
+        working-directory: code
+        run: docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml up --build -d --wait
+
+      - name: Run integration tests
+        working-directory: code/tests/integration_tests
+        run: bru run Integration --env integration-environments --cacert ../../secrets/ca-bundle.pem
+
+      - name: Show integration logs on failure
+        if: failure()
+        working-directory: code
+        run: docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml logs
+
+      - name: Stop full application
+        if: always()
+        working-directory: code
+        run: docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml down -v

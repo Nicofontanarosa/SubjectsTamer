@@ -75,6 +75,7 @@ paths:
                       createdAt: { type: string, format: date-time }
         "400": { description: "Invalid profile, invalid path segment, or too many query parameters" }
         "414": { description: Request path and query string are too large }
+        "413": { description: Request body too large }
         "404": { description: Player not found }
         "409": { description: Nickname already used }
         "500": { description: Profile could not be saved }
@@ -142,6 +143,7 @@ paths:
                       createdAt: { type: string, format: date-time }
         "400": { description: "Invalid account details, invalid path segment, or too many query parameters" }
         "414": { description: Request path and query string are too large }
+        "413": { description: Request body too large }
         "409": { description: Nickname or identity state conflict }
         "500": { description: Account could not be created }
         "502": { description: Dependency failure; operation may be retried }

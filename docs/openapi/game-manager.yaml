@@ -23,6 +23,7 @@ paths:
         "200": { description: Existing battle resumed }
         "400": { description: "Player ID is required, invalid path segment, or too many query parameters" }
         "414": { description: Request path and query string are too large }
+        "413": { description: Request body too large }
         "409": { description: Invalid team or graduation complete }
         "502": { description: Collector is unavailable or returned an invalid response; a permanent downstream error cancelled the battle }
         "503": { description: Authenticator unavailable or Downstream synchronization is temporarily incomplete; retry later and do not start another battle for this player }
@@ -58,6 +59,7 @@ paths:
         "200": { description: Updated battle state; reward and history are persisted when completed or abandoned }
         "400": { description: "Invalid action, player ID, attacker, path segment, or too many query parameters" }
         "414": { description: Request path and query string are too large }
+        "413": { description: Request body too large }
         "403": { description: Service access denied or battle belongs to another player }
         "404": { description: Battle is missing or expired }
         "409": { description: Not the player's turn NOT USED}

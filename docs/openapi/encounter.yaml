@@ -55,6 +55,7 @@ paths:
         "200": { description: Identical retry acknowledged }
         "400": { description: "Invalid encounter data, invalid path segment, or too many query parameters" }
         "414": { description: Request path and query string are too large }
+        "413": { description: Request body too large }
         "409": { description: Battle ID already belongs to a different result }
         "401": { description: Missing or invalid service credentials }
         "403": { description: Service access denied }

@@ -2,13 +2,18 @@ openapi: 3.1.0
 info:
   title: Monster Tamer Public API
   version: 1.0.0
-  description: "HTTPS API with centralized session verification through Authenticator. Bearer JWT required except registration, login, token issuance, root and health."
+  description: "HTTPS API with centralized session verification through Authenticator. Bearer JWT required except registration, login, token issuance, root and health. Run local curl examples from code/ so secrets/ca-bundle.pem resolves; this CA verifies the development certificate. In the examples, set TOKEN to the access_token returned by registration or login; replace PLAYER_ID, MONSTER_ID, and BATTLE_ID with values returned by the API, and MOVE_ID with an alive card in the active team."
 servers:
   - url: https://localhost:5000
 paths:
   /:
     get:
       summary: Identify the API service and health endpoint
+      description: |
+        Example:
+        ```bash
+        curl --cacert secrets/ca-bundle.pem https://localhost:5000/
+        ```
       responses:
         "200": { description: API Gateway service information }
         "400": { description: Invalid path segment or too many query parameters }
@@ -16,6 +21,11 @@ paths:
       security: []
   /health:
     get:
+      description: |
+        Example:
+        ```bash
+        curl --cacert secrets/ca-bundle.pem https://localhost:5000/health
+        ```
       responses:
         "200": { description: Gateway health }
         "400": { description: Invalid path segment or too many query parameters }
@@ -37,6 +47,15 @@ paths:
                 nickname: { type: string, minLength: 1, maxLength: 32 }
                 avatar: { type: string, maxLength: 40 }
                 bio: { type: string, maxLength: 500 }
+            examples:
+              newTamer:
+                summary: Register a tamer
+                value:
+                  email: tamer@example.com
+                  password: Replace-This-Password-123
+                  nickname: New Tamer
+                  avatar: ranger
+                  bio: Ready to collect every subject.
       responses:
         "201":
           description: "Player profile, access_token, token_type and expires_in"
@@ -77,7 +96,15 @@ paths:
         "401": { description: Account authentication failed }
         "404": { description: Reserved identity missing }
       security: []
-      description: "Reserve credentials, delegate application saga to Player Manager, then obtain a JWT. Retry uncertain outcomes with the same email and password; if already active, log in."
+      description: |
+        Reserve credentials, delegate application saga to Player Manager, then obtain a JWT. Retry uncertain outcomes with the same email and password; if already active, log in.
+
+        Example:
+        ```bash
+        curl --cacert secrets/ca-bundle.pem -X POST https://localhost:5000/players \
+          -H "Content-Type: application/json" \
+          -d '{"email":"tamer@example.com","password":"Replace-This-Password-123","nickname":"New Tamer","avatar":"ranger","bio":"Ready to collect every subject."}'
+        ```
   /auth/login:
     post:
       summary: Verify credentials and return a player profile and issue a JWT
@@ -96,6 +123,13 @@ paths:
               anyOf:
                 - required: [email]
                 - required: [username]
+            examples:
+              loginWithEmail:
+                summary: Log in with email and password
+                value:
+                  email: tamer@example.com
+                  password: Your-Account-Password
+                  grant_type: password
       responses:
         "200":
           description: "Player profile, access_token, token_type and expires_in"
@@ -134,9 +168,22 @@ paths:
         "504": { description: Upstream timeout }
         "403": { description: Account service access denied }
       security: []
+      description: |
+        Example:
+        ```bash
+        curl --cacert secrets/ca-bundle.pem -X POST https://localhost:5000/auth/login \
+          -H "Content-Type: application/json" \
+          -d '{"email":"tamer@example.com","password":"Your-Account-Password"}'
+        ```
   /auth/logout:
     post:
       summary: Revoke current session
+      description: |
+        Example:
+        ```bash
+        curl --cacert secrets/ca-bundle.pem -X POST https://localhost:5000/auth/logout \
+          -H "Authorization: Bearer $TOKEN"
+        ```
       responses:
         "204": { description: No content }
         "400": { description: Invalid path segment or too many query parameters }
@@ -153,6 +200,12 @@ paths:
       - $ref: "#/components/parameters/playerId"
     get:
       summary: Read a player profile
+      description: |
+        Example:
+        ```bash
+        curl --cacert secrets/ca-bundle.pem "https://localhost:5000/players/$PLAYER_ID" \
+          -H "Authorization: Bearer $TOKEN"
+        ```
       responses:
         "200":
           description: Player profile
@@ -184,6 +237,14 @@ paths:
         "500": { description: Profile could not be read }
     put:
       summary: "Update nickname, avatar, and biography"
+      description: |
+        Example:
+        ```bash
+        curl --cacert secrets/ca-bundle.pem -X PUT "https://localhost:5000/players/$PLAYER_ID" \
+          -H "Authorization: Bearer $TOKEN" \
+          -H "Content-Type: application/json" \
+          -d '{"nickname":"Tamer One","avatar":"ranger","bio":"Collecting computer science cards."}'
+        ```
       requestBody:
         required: true
         content:
@@ -195,6 +256,13 @@ paths:
                 nickname: { type: string, maxLength: 32, minLength: 1 }
                 avatar: { type: string, maxLength: 40 }
                 bio: { type: string, maxLength: 500 }
+            examples:
+              updateProfile:
+                summary: Update profile fields
+                value:
+                  nickname: Tamer One
+                  avatar: ranger
+                  bio: Collecting computer science cards.
       responses:
         "200":
           description: Updated profile
@@ -227,6 +295,14 @@ paths:
         "504": { description: Upstream timeout }
     delete:
       summary: Delete account and coordinate removal of collection and history
+      description: |
+        Player Manager coordinates deletion. During partial failure the same unexpired JWT can retry deletion only. Successful deletion invalidates all sessions.
+
+        Example:
+        ```bash
+        curl --cacert secrets/ca-bundle.pem -X DELETE "https://localhost:5000/players/$PLAYER_ID" \
+          -H "Authorization: Bearer $TOKEN"
+        ```
       responses:
         "404": { description: Player not found }
         "204": { description: Account deletion confirmed by Player Manager }
@@ -240,10 +316,15 @@ paths:
         "414": { description: Request path and query string are too large }
         "409": { description: Account state or concurrent operation conflict }
         "500": { description: Profile could not be removed }
-      description: Player Manager coordinates deletion. During partial failure the same unexpired JWT can retry deletion only. Successful deletion invalidates all sessions.
   /tutorial:
     get:
       summary: Read the game rules
+      description: |
+        Example:
+        ```bash
+        curl --cacert secrets/ca-bundle.pem https://localhost:5000/tutorial \
+          -H "Authorization: Bearer $TOKEN"
+        ```
       responses:
         "200": { description: Tutorial guide }
         "400": { description: Invalid path segment or too many query parameters }
@@ -261,7 +342,19 @@ paths:
         - name: playerId
           in: query
           schema: { type: string }
+          example: $PLAYER_ID
       summary: Browse every image-backed catalog card and optional ownership state
+      description: |
+        Examples:
+        ```bash
+        # Browse the catalog
+        curl --cacert secrets/ca-bundle.pem https://localhost:5000/monsters \
+          -H "Authorization: Bearer $TOKEN"
+
+        # Include ownership flags for the authenticated player
+        curl --cacert secrets/ca-bundle.pem "https://localhost:5000/monsters?playerId=$PLAYER_ID" \
+          -H "Authorization: Bearer $TOKEN"
+        ```
       responses:
         "200": { description: Catalog cards and ownership flags }
         "400": { description: Invalid path segment or too many query parameters }
@@ -278,6 +371,13 @@ paths:
       parameters:
         - $ref: "#/components/parameters/monsterId"
       summary: Retrieve a card's original supplied artwork
+      description: |
+        Example (save the JPEG image):
+        ```bash
+        curl --cacert secrets/ca-bundle.pem "https://localhost:5000/monsters/$MONSTER_ID/image" \
+          -H "Authorization: Bearer $TOKEN" \
+          -o monster.jpg
+        ```
       responses:
         "200":
           description: JPEG card art
@@ -299,6 +399,12 @@ paths:
       parameters:
         - $ref: "#/components/parameters/playerId"
       summary: Read owned cards and the active team
+      description: |
+        Example:
+        ```bash
+        curl --cacert secrets/ca-bundle.pem "https://localhost:5000/players/$PLAYER_ID/collection" \
+          -H "Authorization: Bearer $TOKEN"
+        ```
       responses:
         "200": { description: "Collection, team IDs, and progress" }
         "400": { description: Invalid path segment or too many query parameters }
@@ -315,6 +421,14 @@ paths:
       parameters:
         - $ref: "#/components/parameters/playerId"
       summary: Replace the active team
+      description: |
+        Example (replace the IDs with three distinct cards in this player's collection):
+        ```bash
+        curl --cacert secrets/ca-bundle.pem -X PUT "https://localhost:5000/players/$PLAYER_ID/team" \
+          -H "Authorization: Bearer $TOKEN" \
+          -H "Content-Type: application/json" \
+          -d '{"monsterIds":["programming-algorithms","mathematical-analysis","computer-science-foundations"]}'
+        ```
       requestBody:
         required: true
         content:
@@ -324,6 +438,14 @@ paths:
               required: [monsterIds]
               properties:
                 monsterIds: { type: array, minItems: 3, maxItems: 3, uniqueItems: true, items: { type: string } }
+            examples:
+              replaceTeam:
+                summary: Set three distinct owned cards as the active team
+                value:
+                  monsterIds:
+                    - programming-algorithms
+                    - mathematical-analysis
+                    - computer-science-foundations
       responses:
         "200": { description: Saved active team }
         "400": { description: "Invalid team, unknown card, card not owned, invalid path segment, or too many query parameters" }
@@ -338,6 +460,14 @@ paths:
   /battles:
     post:
       summary: Begin or resume a player's encounter
+      description: |
+        Example:
+        ```bash
+        curl --cacert secrets/ca-bundle.pem -X POST https://localhost:5000/battles \
+          -H "Authorization: Bearer $TOKEN" \
+          -H "Content-Type: application/json" \
+          -d "{\"playerId\":\"$PLAYER_ID\"}"
+        ```
       requestBody:
         required: true
         content:
@@ -347,6 +477,11 @@ paths:
               required: [playerId]
               properties:
                 playerId: { type: string }
+            examples:
+              beginBattle:
+                summary: Start or resume the authenticated player's battle
+                value:
+                  playerId: player-123
       responses:
         "201": { description: "New battle, boss, team, and coin-toss initiative" }
         "200": { description: Existing active battle resumed }
@@ -364,6 +499,21 @@ paths:
       parameters:
         - $ref: "#/components/parameters/battleId"
       summary: Perform an attack or abandon an encounter
+      description: |
+        Examples:
+        ```bash
+        # Attack with a living card in the team
+        curl --cacert secrets/ca-bundle.pem -X POST "https://localhost:5000/battles/$BATTLE_ID/actions" \
+          -H "Authorization: Bearer $TOKEN" \
+          -H "Content-Type: application/json" \
+          -d "{\"actionType\":\"attack\",\"moveId\":\"$MOVE_ID\",\"playerId\":\"$PLAYER_ID\"}"
+
+        # Abandon the current battle
+        curl --cacert secrets/ca-bundle.pem -X POST "https://localhost:5000/battles/$BATTLE_ID/actions" \
+          -H "Authorization: Bearer $TOKEN" \
+          -H "Content-Type: application/json" \
+          -d "{\"actionType\":\"abandon\",\"playerId\":\"$PLAYER_ID\"}"
+        ```
       requestBody:
         required: true
         content:
@@ -381,6 +531,18 @@ paths:
                   properties:
                     actionType: { const: abandon }
                     playerId: { type: string }
+            examples:
+              attack:
+                summary: Attack using one living member of the team
+                value:
+                  actionType: attack
+                  moveId: replace-with-a-living-team-card-id
+                  playerId: player-123
+              abandon:
+                summary: Abandon the current battle
+                value:
+                  actionType: abandon
+                  playerId: player-123
       responses:
         "200": { description: "Updated battle state and final result, if concluded or abandoned" }
         "400": { description: "Invalid action or unavailable attacker, invalid path segment, or too many query parameters" }
@@ -400,10 +562,18 @@ paths:
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+          example: 10
         - name: offset
           in: query
           schema: { type: integer, minimum: 0, default: 0 }
+          example: 0
       summary: Read encounter history
+      description: |
+        Example (first 10 encounters):
+        ```bash
+        curl --cacert secrets/ca-bundle.pem "https://localhost:5000/players/$PLAYER_ID/encounters?limit=10&offset=0" \
+          -H "Authorization: Bearer $TOKEN"
+        ```
       responses:
         "200": { description: Paginated encounter records }
         "400": { description: "Invalid pagination, invalid path segment, or too many query parameters" }
@@ -432,6 +602,13 @@ paths:
               anyOf:
                 - required: [email]
                 - required: [username]
+            examples:
+              passwordGrant:
+                summary: Request a token with email and password
+                value:
+                  grant_type: password
+                  email: tamer@example.com
+                  password: Your-Account-Password
           application/x-www-form-urlencoded:
             schema:
               type: object
@@ -440,6 +617,13 @@ paths:
                 grant_type: { type: string, enum: [password] }
                 username: { type: string }
                 password: { type: string }
+            examples:
+              passwordGrantForm:
+                summary: Request a token using form encoding
+                value:
+                  grant_type: password
+                  username: tamer@example.com
+                  password: Your-Account-Password
       responses:
         "200":
           description: "Identity and JWT (access_token, token_type, expires_in)"
@@ -470,6 +654,21 @@ paths:
         "504": { description: Upstream timeout }
         "403": { description: Account service access denied }
       security: []
+      description: |
+        Examples:
+        ```bash
+        # JSON request
+        curl --cacert secrets/ca-bundle.pem -X POST https://localhost:5000/token \
+          -H "Content-Type: application/json" \
+          -d '{"grant_type":"password","email":"tamer@example.com","password":"Your-Account-Password"}'
+
+        # Form-encoded request
+        curl --cacert secrets/ca-bundle.pem -X POST https://localhost:5000/token \
+          -H "Content-Type: application/x-www-form-urlencoded" \
+          --data-urlencode "grant_type=password" \
+          --data-urlencode "username=tamer@example.com" \
+          --data-urlencode "password=Your-Account-Password"
+        ```
 components:
   parameters:
     playerId:

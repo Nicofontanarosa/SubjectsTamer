@@ -19,10 +19,11 @@
       window.onload = () => {
         window.ui = SwaggerUIBundle({
           urls: [
+            { url: `${baseOpenApi}/gateway.yaml`, name: "Gateway" },
+            { url: `${baseOpenApi}/authenticator.yaml`, name: "Authenticator" },
             { url: `${baseOpenApi}/collector.yaml`, name: "Collector" },
             { url: `${baseOpenApi}/encounter.yaml`, name: "Encounter" },
             { url: `${baseOpenApi}/game-manager.yaml`, name: "Game Manager" },
-            { url: `${baseOpenApi}/gateway.yaml`, name: "Gateway" },
             { url: `${baseOpenApi}/player-manager.yaml`, name: "Player Manager" },
           ],
           dom_id: "#swagger-ui",

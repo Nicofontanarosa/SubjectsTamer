@@ -18,18 +18,17 @@ All team members collaborated on the initial **Design & Planning** phase, includ
 | **Antonio Di Perna** | Player Manager, Authenticator | • Component testing for Player Manager and Authenticator<br>• Access security implementation |
 | **Riccardo Cristofani** | Game Manager | • Component testing for Game Manager<br>• Security analysis and security assessment |
 
+#   🚸 A project by the GRASP group
 
-### A project by the GRASP group
+Subject Tamer is a single-player card game inspired by the University of Pisa. Each card represents a university course and is illustrated with artwork. The browser client is written in plain JavaScript, while game logic and player progress are handled by backend services.
 
-A single-player university-subject card game inspired by the University of Pisa, where each card represents an official course from various university departments, illustrated with artwork stored in `shared/assets/`. The browser client is built in plain JavaScript, while all game logic and saved progress are managed entirely by the backend.
+## API Documentation
 
-# 📌 Requirements
+Browse the endpoints for Authenticator, Collector, Encounter, Game Manager, Gateway, and Player Manager in the [interactive API documentation](https://nicofontanarosa.github.io/SubjectsTamer/), or view their OpenAPI specifications directly in [`docs/openapi`](docs/openapi).
 
-- Docker with the Compose plugin.
+## Repository file list
 
-## Documentazione API
-
-Puoi consultare tutti gli endpoint disponibili (Collector, Encounter, Game Manager, Gateway e Player Manager) nella [Documentazione API interattiva](https://nicofontanarosa.github.io/SubjectsTamer/), oppure sfogliare direttamente le specifiche YAML in [`docs/openapi`](docs/openapi).
+Browse [the repository file index](docs/FILE_INDEX.md) for a structured overview of tracked files, grouped by directory and purpose, with a brief explanation of each group. It covers source code, configuration, tests, and documentation; generated secrets and other Git-ignored local files are excluded.
 
 # 🤸 Quickstart
 
@@ -84,7 +83,27 @@ Player Manager, Collector, Encounter, and Game Manager each own an isolated SQLi
 
 Game Manager logs at `LOG_LEVEL` (default `INFO`) using timestamp, severity, logger, event name, and structured `key=value` diagnostic fields. Propagation and retry diagnostics include battle/player IDs, service, endpoint, HTTP method, response status or network/timeout category, attempt, payload, response body, and detail. Permanent 4xx responses are logged at `ERROR` and are not retried; each compensating DELETE result is logged separately. The OpenAPI contracts define item-scoped compensation operations—remove one Collector card or one Encounter by player and battle ID—which must return 204 when the item is already absent as well as when removed. Game Manager only marks compensation successful after a successful DELETE response; transient DELETE failures remain pending and keep the player blocked, while permanent compensation failures are recorded and reported without claiming success.
 
+## DA FARE
+One certificate **per service**. All certificates are in `ca-bundle.pem`
+
+
 -------------
+# Test inventory
+
+The inventories below summarize the Bruno component and end-to-end test cases currently defined in the repository. They follow the suites' numbered order and include setup and stub-verification requests where those are part of the suite. They describe defined tests, not evidence that a particular run passed.
+
+| Scope | Detailed inventory |
+|---|---|
+| Authenticator | [Component test inventory](docs/tests/authenticator.md) |
+| Collector | [Component test inventory](docs/tests/collector.md) |
+| Encounter | [Component test inventory](docs/tests/encounter.md) |
+| Game Manager | [Component test inventory](docs/tests/game-manager.md) |
+| Player Manager | [Component test inventory](docs/tests/player-manager.md) |
+| API Gateway | Gateway checks are included in the [integration test inventory](docs/tests/integration.md); there is no separate Gateway component collection. |
+| Integration (all services) | [End-to-end test inventory](docs/tests/integration.md) |
+
+These pages are intended as a maintainable reference: add a case to its inventory when adding it to the corresponding Bruno collection, keeping the collection order. The inventories also note differences between the supplied test documents and the current repository definitions.
+
 # 🧪 Component tests with Bruno
 
 The Bruno collection in `tests/component_tests/` contains component tests for Authenticator, Collector, Encounter, Player Manager, and Game Manager. Its `components-environment` environment points to the isolated test services on ports 5006–5011; it does not use the application stack in `docker-compose.yml`.
@@ -110,6 +129,9 @@ docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticato
 DEVELOPER MODE
 
 If startup fails with `500 Internal Server Error` referencing `~/.docker/desktop/docker.sock` or `buildx_buildkit_default`, the selected Docker Desktop engine/BuildKit is unavailable; this is not a Compose-file error. Check `docker context ls` and `docker version`. If the `default` context points to a running Docker Engine, switch to it and rerun the commands:
+
+
+togleire questo errore e mettere guida con foto di uso bruno per test
 
 ```sh
 docker context use default
@@ -147,13 +169,7 @@ export SECRETS_GID="$(id -g)"
 docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml up -d --build --force-recreate game-manager
 ```
 
-Verify that the fixture catalog is loaded before running `Integration/04_Battle`:
-
-```sh
-docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml exec -T game-manager python -c 'import json, os; print([monster["id"] for monster in json.load(open(os.environ["CATALOG_PATH"]))])'
-```
-
-The output should be `['english-qualification']`. Run the integration folders in order so Bruno's runtime variables are available. After the integration run and cleanup, restore the normal Game Manager catalog:
+ Run the integration folders in order so Bruno's runtime variables are available. After the integration run and cleanup, restore the normal Game Manager catalog:
 
 ```sh
 docker compose -f docker-compose.yml up -d --build --force-recreate game-manager

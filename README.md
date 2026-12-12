@@ -1,4 +1,24 @@
 # 🎓 Subject Tamer
+
+### 👥 Authors & Acknowledgments
+
+This project was developed as part of an academic project at the [University of Pisa](https://github.com/Unipisa) by the GRASP group, by the following contributors:
+
+* [@diperanto](https://github.com/diperanto) | a.diperna@studenti.unipi.it
+* [@riccardo-cristofani](https://github.com/riccardo-cristofani) | r.cristofani@studenti.unipi.it
+* [@SaraCroft02](https://github.com/SaraCroft02) | s.boscardin1@studenti.unipi.it
+* [@Nicofontanarosa](https://github.com/Nicofontanarosa) | n.fontanarosa@studenti.unipi.it
+
+All team members collaborated on the initial **Design & Planning** phase, including defining **user stories** and designing the system **architecture**.
+
+| Team Member | Covered Microservice(s) | Activities & Responsibilities |
+| :--- | :--- | :--- |
+| **Nicolò Fontanarosa** | Collector | • Component testing for Collector<br>• Data security (Data in Use, Data in Transit, Data at Rest)<br> |
+| **Sara Boscardin** | Encounter, Gateway | • Component testing for Encounter<br>• Integration testing & Performance testing<br>• CI/CD pipelines (GitHub Actions) |
+| **Antonio Di Perna** | Player Manager, Authenticator | • Component testing for Player Manager and Authenticator<br>• Access security implementation |
+| **Riccardo Cristofani** | Game Manager | • Component testing for Game Manager<br>• Security analysis and security assessment |
+
+
 ### A project by the GRASP group
 
 A single-player university-subject card game inspired by the University of Pisa, where each card represents an official course from various university departments, illustrated with artwork stored in `shared/assets/`. The browser client is built in plain JavaScript, while all game logic and saved progress are managed entirely by the backend.
@@ -273,14 +293,3 @@ Sensitive player fields are encrypted individually with Fernet before being writ
 # 🙌 DISCLAIMER
 
 While We do our best to detect code anomalies, We cannot guarantee that this software is error-free. Please ensure that you respect users' privacy and have proper authorization to use it. Additionally, while preparing our documentation, we apologize if any information regarding services or implementation choices is missing or incomplete.
-
-# 👥 Authors & Acknowledgments
-
-This project was developed as part of an academic project at the [University of Pisa](https://github.com/Unipisa) by the GRASP group, by the following contributors:
-
-* [@diperanto](https://github.com/diperanto) | a.diperna@studenti.unipi.it
-* [@riccardo-cristofani](https://github.com/riccardo-cristofani) | r.cristofani@studenti.unipi.it
-* [@SaraCroft02](https://github.com/SaraCroft02) | s.boscardin1@studenti.unipi.it
-* [@Nicofontanarosa](https://github.com/Nicofontanarosa) | n.fontanarosa@studenti.unipi.it
-
-![GitHub followers](https://img.shields.io/github/followers/Nicofontanarosa?style=social)

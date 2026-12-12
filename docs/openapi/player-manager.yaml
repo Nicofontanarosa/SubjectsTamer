@@ -31,6 +31,8 @@ paths:
                       avatar: { type: string }
                       bio: { type: string }
                       createdAt: { type: string, format: date-time }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "404": { description: Player not found }
         "401": { description: Missing or invalid service credentials or session }
         "403": { description: Service access or operation forbidden }
@@ -71,7 +73,8 @@ paths:
                       avatar: { type: string }
                       bio: { type: string }
                       createdAt: { type: string, format: date-time }
-        "400": { description: Invalid profile }
+        "400": { description: "Invalid profile, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "404": { description: Player not found }
         "409": { description: Nickname already used }
         "500": { description: Profile could not be saved }
@@ -86,6 +89,8 @@ paths:
     get:
       responses:
         "200": { description: Static field guide }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "500": { description: Tutorial file is unavailable }
         "401": { description: Missing or invalid service credentials or session }
         "403": { description: Service access or operation forbidden }
@@ -98,6 +103,8 @@ paths:
     get:
       responses:
         "200": { description: Service health }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
       security: []
   /internal/registration:
     post:
@@ -133,7 +140,8 @@ paths:
                       avatar: { type: string }
                       bio: { type: string }
                       createdAt: { type: string, format: date-time }
-        "400": { description: Invalid account details }
+        "400": { description: "Invalid account details, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "409": { description: Nickname or identity state conflict }
         "500": { description: Account could not be created }
         "502": { description: Dependency failure; operation may be retried }
@@ -167,12 +175,13 @@ paths:
       summary: "Mark deleting, clean all game services, remove profile and credentials"
       responses:
         "204": { description: All data removal confirmed; idempotent for absent profile }
+        "400": { description: "Invalid player identifier, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "502": { description: Service cleanup incomplete }
         "401": { description: Missing or invalid service credentials or session }
         "403": { description: Service access or operation forbidden }
         "409": { description: Account state or concurrent operation conflict }
         "503": { description: Introspection unavailable }
-        "400": { description: Invalid player identifier }
         "500": { description: Profile could not be removed or account coordination failed }
       security:
         - serviceCaller: []

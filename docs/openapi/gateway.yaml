@@ -11,11 +11,15 @@ paths:
       summary: Identify the API service and health endpoint
       responses:
         "200": { description: API Gateway service information }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
       security: []
   /health:
     get:
       responses:
         "200": { description: Gateway health }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
       security: []
   /players:
     post:
@@ -54,8 +58,9 @@ paths:
                       email: { type: string, format: email }
                   access_token: { type: string }
                   token_type: { type: string, enum: [Bearer] }
-                  expires_in: { type: integer, example: 300 }
-        "400": { description: Invalid account details }
+                  expires_in: { type: integer, examples: [300] }
+        "400": { description: "Invalid account details, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "409": { description: Email or nickname already used }
         "502": { description: Account service unavailable or starter collection initialization failed }
         "413": { description: Request body too large }
@@ -112,9 +117,10 @@ paths:
                       email: { type: string, format: email }
                   access_token: { type: string }
                   token_type: { type: string, enum: [Bearer] }
-                  expires_in: { type: integer, example: 300 }
+                  expires_in: { type: integer, examples: [300] }
         "401": { description: Invalid credentials }
-        "400": { description: Invalid request }
+        "400": { description: "Invalid request, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "413": { description: Request body too large }
         "500": { description: Local storage or signing service error }
         "502": { description: Dependency failure }
@@ -133,6 +139,8 @@ paths:
       summary: Revoke current session
       responses:
         "204": { description: No content }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "401": { description: "Missing, invalid, expired or revoked session" }
         "403": { description: Operation or resource forbidden }
         "503": { description: Authenticator unavailable }
@@ -164,6 +172,8 @@ paths:
                       bio: { type: string }
                       createdAt: { type: string, format: date-time }
                       email: { type: string, format: email }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "404": { description: Player not found }
         "401": { description: "Missing, invalid, expired or revoked session" }
         "403": { description: Operation or resource forbidden }
@@ -204,7 +214,8 @@ paths:
                       bio: { type: string }
                       createdAt: { type: string, format: date-time }
                       email: { type: string, format: email }
-        "400": { description: Invalid profile }
+        "400": { description: "Invalid profile, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "404": { description: Player not found }
         "409": { description: Nickname already used }
         "500": { description: Profile could not be saved }
@@ -225,7 +236,8 @@ paths:
         "503": { description: Authenticator unavailable }
         "504": { description: Upstream timeout }
         "413": { description: Request body too large }
-        "400": { description: Invalid player identifier }
+        "400": { description: "Invalid player identifier, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "409": { description: Account state or concurrent operation conflict }
         "500": { description: Profile could not be removed }
       description: Player Manager coordinates deletion. During partial failure the same unexpired JWT can retry deletion only. Successful deletion invalidates all sessions.
@@ -234,6 +246,8 @@ paths:
       summary: Read the game rules
       responses:
         "200": { description: Tutorial guide }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "500": { description: Tutorial file is unavailable }
         "401": { description: "Missing, invalid, expired or revoked session" }
         "403": { description: Operation or resource forbidden }
@@ -250,6 +264,8 @@ paths:
       summary: Browse every image-backed catalog card and optional ownership state
       responses:
         "200": { description: Catalog cards and ownership flags }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "401": { description: "Missing, invalid, expired or revoked session" }
         "403": { description: Operation or resource forbidden }
         "503": { description: Authenticator unavailable }
@@ -269,6 +285,8 @@ paths:
             image/jpeg:
               schema: { type: string, format: binary }
         "404": { description: Unknown card }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "500": { description: Card artwork is unavailable }
         "401": { description: "Missing, invalid, expired or revoked session" }
         "403": { description: Operation or resource forbidden }
@@ -283,6 +301,8 @@ paths:
       summary: Read owned cards and the active team
       responses:
         "200": { description: "Collection, team IDs, and progress" }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "401": { description: "Missing, invalid, expired or revoked session" }
         "403": { description: Operation or resource forbidden }
         "503": { description: Authenticator unavailable }
@@ -306,7 +326,8 @@ paths:
                 monsterIds: { type: array, minItems: 3, maxItems: 3, uniqueItems: true, items: { type: string } }
       responses:
         "200": { description: Saved active team }
-        "400": { description: "Invalid team, unknown card, or card not owned" }
+        "400": { description: "Invalid team, unknown card, card not owned, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "401": { description: "Missing, invalid, expired or revoked session" }
         "403": { description: Operation or resource forbidden }
         "503": { description: Authenticator unavailable }
@@ -329,7 +350,8 @@ paths:
       responses:
         "201": { description: "New battle, boss, team, and coin-toss initiative" }
         "200": { description: Existing active battle resumed }
-        "400": { description: Player ID is required }
+        "400": { description: "Player ID is required, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "409": { description: Invalid team or all cards collected }
         "502": { description: Upstream service unavailable or invalid Collector response or permanent downstream error cancelled the battle }
         "401": { description: "Missing, invalid, expired or revoked session" }
@@ -361,7 +383,8 @@ paths:
                     playerId: { type: string }
       responses:
         "200": { description: "Updated battle state and final result, if concluded or abandoned" }
-        "400": { description: Invalid action or unavailable attacker }
+        "400": { description: "Invalid action or unavailable attacker, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "403": { description: Operation or resource forbidden }
         "404": { description: Battle is missing or expired }
         "409": { description: Wrong turn }
@@ -383,7 +406,8 @@ paths:
       summary: Read encounter history
       responses:
         "200": { description: Paginated encounter records }
-        "400": { description: Invalid pagination }
+        "400": { description: "Invalid pagination, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "401": { description: "Missing, invalid, expired or revoked session" }
         "403": { description: Operation or resource forbidden }
         "503": { description: Authenticator unavailable }
@@ -427,11 +451,12 @@ paths:
                 properties:
                   access_token: { type: string }
                   token_type: { type: string, enum: [Bearer] }
-                  expires_in: { type: integer, example: 300 }
+                  expires_in: { type: integer, examples: [300] }
                   playerId: { type: string }
                   email: { type: string, format: email }
         "401": { description: Invalid credentials }
-        "400": { description: Invalid request }
+        "400": { description: "Invalid request, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "413": { description: Request body too large }
         "500": { description: Local storage or signing service error }
         "502": { description: Dependency failure }

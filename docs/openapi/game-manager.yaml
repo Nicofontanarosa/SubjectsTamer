@@ -21,7 +21,8 @@ paths:
       responses:
         "201": { description: New battle with a CFU-weighted unowned boss and coin-flip initiative }
         "200": { description: Existing battle resumed }
-        "400": { description: Player ID is required }
+        "400": { description: "Player ID is required, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "409": { description: Invalid team or graduation complete }
         "502": { description: Collector is unavailable or returned an invalid response; a permanent downstream error cancelled the battle }
         "503": { description: Authenticator unavailable or Downstream synchronization is temporarily incomplete; retry later and do not start another battle for this player }
@@ -55,7 +56,8 @@ paths:
                     playerId: { type: string }
       responses:
         "200": { description: Updated battle state; reward and history are persisted when completed or abandoned }
-        "400": { description: "Invalid action, player ID, or attacker" }
+        "400": { description: "Invalid action, player ID, attacker, path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "403": { description: Service access denied or battle belongs to another player }
         "404": { description: Battle is missing or expired }
         "409": { description: Not the player's turn NOT USED}
@@ -78,12 +80,16 @@ paths:
       summary: Clear temporary battles during account deletion
       responses:
         "204": { description: Player battle state removed }
+        "400": { description: Invalid player identifier or invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "401": { description: Missing or invalid service credentials }
         "403": { description: Service access denied }
   /health:
     get:
       responses:
         "200": { description: Game Manager service health and active battle count }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
       security: []
 components:
   parameters:

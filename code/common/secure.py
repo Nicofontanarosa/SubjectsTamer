@@ -6,6 +6,8 @@ import math
 from flask import jsonify, request
 from flask.json.provider import DefaultJSONProvider
 
+# 10 KB request body limit, 1 KB string limit, 8 KB request target limit, 
+# 64 query parameters, 128 path segment length, 64 JSON nesting depth
 MAX_BODY_BYTES = 10_000
 MAX_TEXT_LENGTH = 1_000
 MAX_REQUEST_TARGET_BYTES = 8_192
@@ -14,7 +16,6 @@ MAX_PATH_SEGMENT_LENGTH = 128
 MAX_JSON_NESTING = 64
 MAX_INTEGER = (1 << 63) - 1
 MIN_INTEGER = -(1 << 63)
-
 
 def _reject_constant(name):
     raise ValueError(f"{name} is not valid JSON")

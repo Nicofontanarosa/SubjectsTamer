@@ -21,7 +21,8 @@ paths:
           schema: { type: integer, minimum: 0, maximum: 9223372036854775807, default: 0 }
       responses:
         "200": { description: Paginated history with boss and team card data }
-        "400": { description: Invalid pagination }
+        "400": { description: "Invalid pagination, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "401": { description: Missing or invalid service credentials or session }
         "403": { description: Service access or operation forbidden }
         "503": { description: Authenticator unavailable }
@@ -52,7 +53,8 @@ paths:
       responses:
         "201": { description: Encounter saved }
         "200": { description: Identical retry acknowledged }
-        "400": { description: Invalid encounter data }
+        "400": { description: "Invalid encounter data, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "409": { description: Battle ID already belongs to a different result }
         "401": { description: Missing or invalid service credentials }
         "403": { description: Service access denied }
@@ -66,6 +68,8 @@ paths:
       summary: Delete a player's history during account deletion
       responses:
         "204": { description: History removed }
+        "400": { description: Invalid player identifier or invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "401": { description: Missing or invalid service credentials }
         "403": { description: Service access denied }
   /internal/players/{playerId}/encounters/{battleId}:
@@ -83,7 +87,8 @@ paths:
       description: Idempotent compensation operation. Returns 204 when the encounter was removed or was already absent for this player.
       responses:
         "204": { description: Encounter removed or already absent }
-        "400": { description: Invalid player or battle identifier }
+        "400": { description: "Invalid player or battle identifier, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "500": { description: Database failure while removing an encounter }    
         "401": { description: Missing or invalid service credentials }
         "403": { description: Service access denied }
@@ -91,6 +96,8 @@ paths:
     get:
       responses:
         "200": { description: Encounter service health }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
       security: []
 components:
   securitySchemes:

@@ -15,6 +15,8 @@ paths:
       summary: Return catalog cards with optional ownership state
       responses:
         "200": { description: Catalog cards with ownership flags when playerId is supplied }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "500": { description: Database failure while loading the monster catalog }
         "401": { description: Missing or invalid service credentials or session }
         "403": { description: Service access or operation forbidden }
@@ -38,6 +40,8 @@ paths:
           content: 
             image/jpeg:
               schema: { type: string, format: binary }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "404": { description: Unknown card }
         "500": { description: Catalog artwork is missing }
         "401": { description: Missing or invalid service credentials or session }
@@ -53,6 +57,8 @@ paths:
         - $ref: "#/components/parameters/playerId"
       responses:
         "200": { description: Owned card details with active team and progress }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "500": { description: Database failure while loading a player's collection }
         "401": { description: Missing or invalid service credentials or session }
         "403": { description: Service access or operation forbidden }
@@ -70,11 +76,14 @@ paths:
         required: true
         content:
           application/json:
-            example:
-              monsterIds:
-                - string
-                - string
-                - string
+            examples:
+              team:
+                summary: Example active team
+                value:
+                  monsterIds:
+                    - string
+                    - string
+                    - string
             schema:
               type: object
               required: [monsterIds]
@@ -87,7 +96,8 @@ paths:
                   items: { type: string }
       responses:
         "200": { description: Team saved }
-        "400": { description: Invalid team size or duplicate or unknown card }
+        "400": { description: "Invalid team size, duplicate or unknown card, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "500": { description: Database failure while updating a player's team }
         "401": { description: Missing or invalid service credentials or session }
         "403": { description: Service access or operation forbidden }
@@ -105,6 +115,8 @@ paths:
       responses:
         "201": { description: Starter collection created }
         "200": { description: Existing collection returned without reassignment }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "500": { description: Catalog does not contain enough eligible cards or a database failure while initializing a player's collection }
         "401": { description: Missing or invalid service credentials }
         "403": { description: Service access denied }
@@ -116,7 +128,8 @@ paths:
       summary: Return the validated team and owned card IDs to Game Manager
       responses:
         "200": { description: Validated team }
-        "400": { description: Team is missing or malformed or contains unknown cards or includes cards not owned by the player }
+        "400": { description: "Team is missing or malformed or contains unknown cards or cards not owned by the player, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "500": { description: Database failure while loading a player's team }
         "401": { description: Missing or invalid service credentials }
         "403": { description: Service access denied }
@@ -137,7 +150,8 @@ paths:
                 monsterId: { type: string }
       responses:
         "200": { description: Card belongs to player's collection }
-        "400": { description: Player has no collection or the card is unknown }
+        "400": { description: "Player has no collection, card is unknown, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "500": { description: Database failure while adding a monster to a player's collection }
         "401": { description: Missing or invalid service credentials }
         "403": { description: Service access denied }
@@ -154,7 +168,8 @@ paths:
       description: Idempotently remove one card. If it is assigned to the saved team, replace that slot with another owned card not already in the team; if a valid replacement is impossible, clear the saved team. Returns 204 if the card was removed or already absent.
       responses:
         "204": { description: Card removed (and the saved team repaired if necessary) or already absent }
-        "400": { description: Invalid player or monster identifier }
+        "400": { description: "Invalid player or monster identifier, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "500": { description: Database failure while removing a monster }
         "401": { description: Missing or invalid service credentials }
         "403": { description: Service access denied }
@@ -166,6 +181,8 @@ paths:
       summary: Delete collection and team
       responses:
         "204": { description: Player collection removed }
+        "400": { description: Invalid player identifier or invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "500": { description: Database failure while deleting a player's collection }
         "401": { description: Missing or invalid service credentials }
         "403": { description: Service access denied }
@@ -174,6 +191,8 @@ paths:
     get:
       responses:
         "200": { description: Collector service health }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
       security: []
 components:
   parameters:

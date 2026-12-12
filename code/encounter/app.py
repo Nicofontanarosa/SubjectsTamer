@@ -12,16 +12,24 @@ from common.service_auth import protect
 from common.secure import harden
 
 app = Flask(__name__)
+
+# Apply security configurations and HTTP security protections to the application.
 harden(app)
+
+# Protect the Encounter service endpoints using service authentication.
 protect(app, "encounter")
+
+# Set the application logging level to INFO.
 app.logger.setLevel(logging.INFO)
+
+# Load the card catalog and the monster data into the application configuration.
 app.config["CATALOG"], app.config["MONSTERS"] = load_catalog()
 
-
-#Crea se non esistono, la tabella degli incontri e l'indice per le ricerche.
+# Creates the encounters table and its index.
 def initialize_database():
     try:
         with connect("encounters.sqlite") as db:
+
             db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS encounters (
@@ -43,8 +51,11 @@ def initialize_database():
         app.logger.exception("Failed to initialize the encounters database")
         raise
 
-
+# Register the encounters blueprint to expose the encounter-related endpoints.
 app.register_blueprint(encounters_bp)
+
+# Register the health blueprint to expose the service health check endpoint.
 app.register_blueprint(health_bp)
 
+# Initialize the database when the application starts.
 initialize_database()

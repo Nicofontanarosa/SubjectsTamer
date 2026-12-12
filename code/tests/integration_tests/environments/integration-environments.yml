@@ -25,7 +25,7 @@ variables:
     value: test-player-err
     description: ""
   - name: monster_id
-    value: misure-elettroniche
+    value: electronic-measurements
     description: ""
   - name: monster_id_err
     value: misureelettroniche
@@ -61,5 +61,5 @@ variables:
     value: english-qualification
     description: ""
   - name: monster_id_not_owned
-    value: anatomia-umana-i
+    value: human-anatomy-i
     description: ""

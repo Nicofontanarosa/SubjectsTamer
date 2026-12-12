@@ -1,0 +1,33 @@
+info:
+  name: "[Authenticator - Hardening 4] Reject control character in JSON string"
+  type: http
+  seq: 69
+http:
+  method: POST
+  url: "{{authenticatorUrl}}/auth/login"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+  body:
+    type: text
+    data: |-
+      {"email":"bad\u0000@example.com","password":"irrelevant"}
+  auth: inherit
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_request
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

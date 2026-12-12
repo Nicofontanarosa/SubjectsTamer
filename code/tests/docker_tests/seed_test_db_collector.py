@@ -5,14 +5,14 @@ PLAYER_ID = "test-player-123"
 COLLECTION_IDS = (
     "programming-algorithms",
     "mathematical-analysis",
-    "misure-elettroniche",
-    "chimiche-della-vita",
-    "biologia-molecolare",
+    "electronic-measurements",
+    "chemistry-of-life",
+    "molecular-biology",
 )
 TEAM_IDS = (
     "programming-algorithms",
     "mathematical-analysis",
-    "misure-elettroniche",
+    "electronic-measurements",
 )
 
 if len(COLLECTION_IDS) != 5 or len(set(COLLECTION_IDS)) != 5:

@@ -218,13 +218,13 @@ For detailed architectural and functional specifications, please refer to the `d
 
 Department advantages form a wheel: 
 
-- Computer Science > Engineering > Medicina e Chirurgia > Giurisprudenza > Computer Science. 
+- Computer Science > Engineering > Medicine and Surgery > Law > Computer Science.
 
 An advantaged strike gains 20% Attack and the defender receives 20% less Defense. HP, Attack, and Defense start from catalog values or scale with CFU, then each receives an independent, stable pseudo-random **reduction of 0-10 points per card**. The reduction is derived from the card ID, so a card's stats match across services and do not change between requests. The battle engine scales player and boss strike power separately to keep encounters playable while retaining the stat buff and department modifiers.
 
 ### Image-backed catalog
 
-Only subjects with matching artwork in `shared/assets/` are enabled: 15 Computer Science courses, 14 Engineering courses, 16 Medicina e Chirurgia courses, and 18 Giurisprudenza courses (63 in total). Their catalog records, department, CFU, derived rarity/stats, and artwork paths are in `shared/catalog.json`; the corresponding card images are served by the Collector. New subjects are not added unless matching project artwork is provided.
+Only subjects with matching artwork in `shared/assets/` are enabled: 15 Computer Science courses, 14 Engineering courses, 16 Medicine and Surgery courses, and 18 Law courses (63 in total). Their catalog records, department, CFU, derived rarity/stats, and artwork paths are in `shared/catalog.json`; the corresponding card images are served by the Collector. New subjects are not added unless matching project artwork is provided.
 
 ### Project structure
 

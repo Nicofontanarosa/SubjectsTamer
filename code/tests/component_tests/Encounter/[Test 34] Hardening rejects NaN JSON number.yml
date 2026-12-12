@@ -1,0 +1,33 @@
+info:
+  name: "[Test 34] Hardening rejects NaN JSON number"
+  type: http
+  seq: 34
+http:
+  method: POST
+  url: "{{encounterUrl}}/internal/encounters"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+  body:
+    type: text
+    data: |-
+      {"battleId":"hardening-test","playerId":"test-player-123","bossId":"programming-algorithms","teamUsed":["programming-algorithms","mathematical-analysis","electronic-measurements"],"result":"win","turns":NaN,"timestamp":"2026-01-01T00:00:00Z"}
+  auth: inherit
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_request
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

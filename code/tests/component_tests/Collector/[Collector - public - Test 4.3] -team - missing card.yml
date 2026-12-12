@@ -8,7 +8,7 @@ http:
   url: "{{collectorUrl}}/players/{{test-player-Id}}/team"
   body:
     type: json
-    data: '{ "monsterIds": ["algorithms", "mathematical-analysis", "chimiche-della-vita"] }'
+    data: '{ "monsterIds": ["algorithms", "mathematical-analysis", "chemistry-of-life"] }'
   auth: inherit
   headers:
     - name: X-Service-Caller

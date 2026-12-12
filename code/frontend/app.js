@@ -12,8 +12,8 @@ const avatarMarks = { ranger: "♧", scholar: "✧", warden: "⬟", sage: "◈" 
 const departmentWheel = [
   "Computer Science",
   "Engineering",
-  "Medicina e Chirurgia",
-  "Giurisprudenza",
+  "Medicine and Surgery",
+  "Law",
 ];
 const state = {
   player: null,
@@ -281,8 +281,8 @@ function codexTemplate() {
         <option value="all" ${state.department === "all" ? "selected" : ""}>All halls</option>
         <option value="Computer Science" ${state.department === "Computer Science" ? "selected" : ""}>Computer Science</option>
         <option value="Engineering" ${state.department === "Engineering" ? "selected" : ""}>Engineering</option>
-        <option value="Medicina e Chirurgia" ${state.department === "Medicina e Chirurgia" ? "selected" : ""}>Medicina e Chirurgia</option>
-        <option value="Giurisprudenza" ${state.department === "Giurisprudenza" ? "selected" : ""}>Giurisprudenza</option>
+        <option value="Medicine and Surgery" ${state.department === "Medicine and Surgery" ? "selected" : ""}>Medicine and Surgery</option>
+        <option value="Law" ${state.department === "Law" ? "selected" : ""}>Law</option>
       </select>
     </div>
     <div class="card-grid">${available.length ? available.map((monster) => cardTemplate(monster, { owned: monster.owned })).join("") : `<div class="card-empty">Every card in this hall is already yours.</div>`}</div>`;
@@ -313,9 +313,9 @@ function fieldGuideTemplate() {
     <div style="margin-top:1.4rem">${pageHeading("The department wheel", "Strengths & vulnerabilities", "Each department has an advantage against the next in the wheel.")}</div>
     <div class="guide-grid">
       <article class="guide-card"><span>Ⅰ</span><p>Computer Science gains 20% Attack against Engineering.</p></article>
-      <article class="guide-card"><span>Ⅱ</span><p>Engineering gains 20% Attack against Medicina e Chirurgia.</p></article>
-      <article class="guide-card"><span>Ⅲ</span><p>Medicina e Chirurgia gains 20% Attack against Giurisprudenza.</p></article>
-      <article class="guide-card"><span>Ⅳ</span><p>Giurisprudenza gains 20% Attack against Computer Science.</p></article>
+      <article class="guide-card"><span>Ⅱ</span><p>Engineering gains 20% Attack against Medicine and Surgery.</p></article>
+      <article class="guide-card"><span>Ⅲ</span><p>Medicine and Surgery gains 20% Attack against Law.</p></article>
+      <article class="guide-card"><span>Ⅳ</span><p>Law gains 20% Attack against Computer Science.</p></article>
     </div>`;
 }
 

@@ -40,6 +40,22 @@ paths:
           content: 
             image/jpeg:
               schema: { type: string, format: binary }
+        "206":
+          description: Requested byte range of the JPEG art
+          headers:
+            Content-Range:
+              schema: { type: string }
+              description: Byte range returned and total image size
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "304": { description: JPEG art has not changed since the cached version }
+        "416":
+          description: Requested byte range is not satisfiable
+          headers:
+            Content-Range:
+              schema: { type: string }
+              description: Total image size in the form bytes */size
         "400": { description: Invalid path segment or too many query parameters }
         "414": { description: Request path and query string are too large }
         "404": { description: Unknown card }
@@ -81,9 +97,9 @@ paths:
                 summary: Example active team
                 value:
                   monsterIds:
-                    - string
-                    - string
-                    - string
+                    - programming-algorithms
+                    - mathematical-analysis
+                    - computer-science-foundations
             schema:
               type: object
               required: [monsterIds]
@@ -170,7 +186,7 @@ paths:
       description: Idempotently remove one card. If it is assigned to the saved team, replace that slot with another owned card not already in the team; if a valid replacement is impossible, clear the saved team. Returns 204 if the card was removed or already absent.
       responses:
         "204": { description: Card removed (and the saved team repaired if necessary) or already absent }
-        "400": { description: "Invalid player or monster identifier, invalid path segment, or too many query parameters" }
+        "400": { description: "Unknown monster identifier, invalid path segment, or too many query parameters" }
         "414": { description: Request path and query string are too large }
         "500": { description: Database failure while removing a monster }
         "401": { description: Missing or invalid service credentials }
@@ -183,7 +199,7 @@ paths:
       summary: Delete collection and team
       responses:
         "204": { description: Player collection removed }
-        "400": { description: Invalid player identifier or invalid path segment or too many query parameters }
+        "400": { description: Invalid path segment or too many query parameters }
         "414": { description: Request path and query string are too large }
         "500": { description: Database failure while deleting a player's collection }
         "401": { description: Missing or invalid service credentials }

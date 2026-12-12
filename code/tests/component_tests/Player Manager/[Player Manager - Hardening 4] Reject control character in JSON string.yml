@@ -1,0 +1,33 @@
+info:
+  name: "[Player Manager - Hardening 4] Reject control character in JSON string"
+  type: http
+  seq: 85
+http:
+  method: PUT
+  url: "{{playerManagerUrl}}/players/{{test-player-Id}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+  body:
+    type: text
+    data: |-
+      {"nickname":"Test","avatar":"mage","bio":"a\u0000b"}
+  auth: inherit
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_request
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

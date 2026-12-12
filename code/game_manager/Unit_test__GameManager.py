@@ -55,9 +55,9 @@ def test_alive_monster_in_team_excludes_knocked_out_members():
     [
         ("Computer Science", "Engineering", (1.2, 0.8)),
         ("Engineering", "Computer Science", (1.0, 1.0)),
-        ("Engineering", "Medicina e Chirurgia", (1.2, 0.8)),
-        ("Medicina e Chirurgia", "Giurisprudenza", (1.2, 0.8)),
-        ("Giurisprudenza", "Computer Science", (1.2, 0.8)),
+        ("Engineering", "Medicine and Surgery", (1.2, 0.8)),
+        ("Medicine and Surgery", "Law", (1.2, 0.8)),
+        ("Law", "Computer Science", (1.2, 0.8)),
     ],
 )
 def test_type_matchup_returns_expected_multipliers(

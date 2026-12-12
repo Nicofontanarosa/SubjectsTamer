@@ -13,8 +13,8 @@ with open(catalog_path, encoding="utf-8") as catalog_file:
 
 TEAM_IDS = (
     "programming-algorithms",
-    "misure-elettroniche",
-    "biologia-molecolare",
+    "electronic-measurements",
+    "molecular-biology",
 )
 MONSTERS = {monster["id"]: monster for monster in CATALOG}
 lock = Lock()

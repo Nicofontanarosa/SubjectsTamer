@@ -71,7 +71,7 @@ jobs:
 
       - name: Run integration tests
         working-directory: code/tests/integration_tests
-        run: bru run Integration --env integration-environments --cacert ../../secrets/ca-bundle.pem
+        run: bru run Integration --env integration-environments --cacert ../../secrets/ca-bundle.pem -r
 
       - name: Show integration logs on failure
         if: failure()

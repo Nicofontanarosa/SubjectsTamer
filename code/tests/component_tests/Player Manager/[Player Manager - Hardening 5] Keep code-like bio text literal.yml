@@ -1,0 +1,33 @@
+info:
+  name: "[Player Manager - Hardening 5] Keep code-like bio text literal"
+  type: http
+  seq: 86
+http:
+  method: PUT
+  url: "{{playerManagerUrl}}/players/{{test-player-Id}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+  body:
+    type: text
+    data: |-
+      {"nickname":"HardeningText","avatar":"mage","bio":"__import__('os').system('id')"}
+  auth: inherit
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.player.bio
+      operator: eq
+      value: "__import__('os').system('id')"
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

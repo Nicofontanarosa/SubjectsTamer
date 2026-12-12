@@ -105,15 +105,15 @@ def record_encounter():
     started = parse_timestamp(started_at)
 
     if completed is None or started is None:
-        return error_response("invalid_timestamp", "Valid ISO 8601 timestamps with timezone are required", 400)
+        return error_response("invalid_timestamp", "Valid start and completion timestamps are required", 400)
 
     # Ensure that the encounter start time is not later than its completion time.
     if started > completed:
         return error_response("invalid_timestamp", "The start timestamp cannot be after the completion timestamp", 400)
 
-    # Normalize both timestamps to UTC to ensure consistent storage and sorting.
-    started_at = started.astimezone(timezone.utc).isoformat()
-    completed_at = completed.astimezone(timezone.utc).isoformat()
+    # Normalize both timestamps to UTC and serialize them as ISO 8601 Z timestamps.
+    started_at = started.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    completed_at = completed.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
     # Serialize the team IDs into compact JSON for database storage.
     encoded_team = json.dumps(team_ids, separators=(",", ":"))

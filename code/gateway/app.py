@@ -9,6 +9,7 @@ from contextlib import closing
 import requests
 from flask import Flask, Response, jsonify, make_response, request, g
 
+from common.authorization_policy import has_player_role, owns_resource
 from common.service_auth import headers as service_headers
 from common.secure import harden
 
@@ -166,23 +167,17 @@ def authenticate_request():
     roles = info.get("roles")
     if not isinstance(pid, str) or not pid or not isinstance(roles, list):
         return json_error("auth_unavailable", "Session verification unavailable", 503)
-    if "player" not in roles:
+    if not has_player_role(roles):
         return json_error("forbidden", "Access denied", 403)
     g.player_id = pid
     g.player_email = info.get("email")
-    # The route, query parameter and battle JSON must identify the authenticated player.
-    match = re.fullmatch(r"players/([^/]+)(?:/(?:collection|team|encounters))?", path)
-    if match and match.group(1) != pid:
+    # Apply the same ownership policy as the receiving microservice.
+    if not owns_resource(
+        "/" + path, method, pid,
+        query_ids=lambda: request.args.getlist("playerId"),
+        json_body=lambda: request.get_json(silent=True),
+    ):
         return json_error("forbidden", "Access denied", 403)
-    if path == "monsters":
-        ids = request.args.getlist("playerId")
-        if ids and (len(ids) != 1 or ids[0] != pid):
-            return json_error("forbidden", "Access denied", 403)
-    if method == "POST" and (path == "battles" or re.fullmatch(r"battles/[^/]+/actions", path)):
-        data = request.get_json(silent=True)
-        # Let the game manager retain its normal 400 validation for malformed/missing IDs.
-        if isinstance(data, dict) and isinstance(data.get("playerId"), str) and data["playerId"] and data["playerId"] != pid:
-            return json_error("forbidden", "Access denied", 403)
     return None
 
 

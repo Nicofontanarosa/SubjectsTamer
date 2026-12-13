@@ -30,32 +30,57 @@ def get_player(player_id):
     return dict(row)
 
 
-# aggiorna i tre campi del profilo e recupera i dati aggiornati.
-def update_player(player_id, body):
+# validazione condivisa tra registrazione e aggiornamento del profilo.
+# manteniamo i valori predefiniti e i messaggi di errore delle due operazioni.
+def validate_profile(body, *, registration=False):
     nickname = body.get("nickname")
-    avatar = body.get("avatar")
-    bio = body.get("bio")
+    avatar = body.get("avatar", "ranger" if registration else None)
+    bio = body.get("bio", "" if registration else None)
 
-    # la PUT richiede tutti e tre i campi, anche se un valore non cambia.
     if (
         not is_clean_text(nickname)
         or not nickname.strip()
         or len(nickname.strip()) > 32
-        or not is_clean_text(avatar, max_length=40)
-        or not is_clean_text(bio, max_length=500)
     ):
+        if registration:
+            raise ValidationError(
+                "invalid_nickname",
+                "Nickname must contain 1 to 32 characters"
+            )
         raise ValidationError("invalid_profile", "Profile details are invalid")
 
+    if (
+        not is_clean_text(avatar, max_length=40)
+        or not is_clean_text(bio, max_length=500)
+    ):
+        if registration:
+            raise ValidationError(
+                "invalid_profile",
+                "Avatar or biography is too long"
+            )
+        raise ValidationError("invalid_profile", "Profile details are invalid")
+
+    profile = (nickname.strip(), avatar, bio.strip())
+
     try:
-        for value in (nickname, avatar, bio):
+        values = profile if registration else (nickname, avatar, bio)
+        for value in values:
             value.encode("utf-8")
     except UnicodeError as exc:
         raise ValidationError("invalid_profile", "Profile details are invalid") from exc
 
+    return profile
+
+
+# aggiorna i tre campi del profilo e recupera i dati aggiornati.
+def update_player(player_id, body):
+    # la PUT richiede tutti e tre i campi, anche se un valore non cambia.
+    profile = validate_profile(body)
+
     # update e select usano la stessa transazione: commit solo quando entrambe riescono.
     try:
         with Database() as db:
-            db.update_player(player_id, nickname.strip(), avatar, bio.strip())
+            db.update_player(player_id, *profile)
             row = db.fetch_player(player_id)
     except Database.IntegrityError as exc:
         if "UNIQUE constraint failed" in str(exc):

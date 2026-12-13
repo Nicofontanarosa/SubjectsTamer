@@ -12,9 +12,8 @@ else:
 
 from .exceptions import ConflictError, DependencyError, StorageError, ValidationError
 from .lifecycle import account_lock, auth_request
-from .player_profile import finish_rollback
+from .player_profile import finish_rollback, validate_profile
 from .services import COLLECTOR_URL, internal_request
-from common.secure import is_clean_text
 
 logger = logging.getLogger(__name__)
 
@@ -37,23 +36,9 @@ def register_player(body):
                 return dict(row), False
             created = row is None
             if created:
-                nickname = body.get("nickname")
-                avatar = body.get("avatar", "ranger")
-                bio = body.get("bio", "")
-                if (
-                    not is_clean_text(nickname)
-                    or not nickname.strip()
-                    or len(nickname.strip()) > 32
-                ):
-                    raise ValidationError("invalid_nickname", "Nickname must contain 1 to 32 characters")
-                if not is_clean_text(avatar, max_length=40) or not is_clean_text(bio, max_length=500):
-                    raise ValidationError("invalid_profile", "Avatar or biography is too long")
-                profile = (nickname.strip(), avatar, bio.strip())
-                try:
-                    for value in profile:
-                        value.encode("utf-8")
-                except UnicodeError as exc:
-                    raise ValidationError("invalid_profile", "Profile details are invalid") from exc
+                # utilizziamo la stessa validazione dell'aggiornamento del profilo,
+                # mantenendo i valori predefiniti e gli errori della registrazione.
+                profile = validate_profile(body, registration=True)
                 with Database() as db:
                     db.insert_player(
                         player_id,

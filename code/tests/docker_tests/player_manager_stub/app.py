@@ -1,7 +1,7 @@
 """Stub HTTP per le dipendenze di Player Manager (Authenticator, Collector, Encounter, Game Manager).
 
 Espone gli endpoint reali chiamati dal Player Manager e strumenti di controllo
-/__reset, /__configure e /__calls per i test Bruno.
+/__reset, /__reset_all, /__configure e /__calls per i test Bruno.
 """
 
 from collections import Counter
@@ -27,13 +27,15 @@ DEFAULT_STATUSES = {
 
 calls = []
 rules = {}
-accounts = {player_id: "active" for player_id in (
+# Stato iniziale degli account, utilizzato per il ripristino completo dello stub.
+INITIAL_ACCOUNTS = {player_id: "active" for player_id in (
     "test-player-123", "test-player-secondary", "test-player-delete", "test-player-failed-delete",
 )}
-accounts.update({player_id: "pending" for player_id in (
+INITIAL_ACCOUNTS.update({player_id: "pending" for player_id in (
     "test-registration-success", "test-registration-failure", "test-registration-conflict", "test-registration-invalid",
-    "test-registration-activation", "test-registration-rollback",
+    "test-registration-activation", "test-registration-rollback", "test-registration-timeout",
 )})
+accounts = INITIAL_ACCOUNTS.copy()
 identity_calls = []
 # Un unico ordine temporale per le chiamate ai servizi di gioco e di identità.
 events = []
@@ -150,13 +152,27 @@ def delete_identity(player_id):
     return jsonify(error="simulated_dependency_error"), status
 
 
-@app.post("/__reset")
-def reset():
+# Ripristina lo stato dello stub, opzionalmente anche gli account.
+def reset_state(*, restore_accounts=False):
     with lock:
         calls.clear()
         identity_calls.clear()
         events.clear()
         rules.clear()
+        if restore_accounts:
+            accounts.clear()
+            accounts.update(INITIAL_ACCOUNTS)
+
+
+@app.post("/__reset")
+def reset():
+    reset_state()
+    return jsonify({"status": "ok", "count": 0}), 200
+
+
+@app.post("/__reset_all")
+def reset_all():
+    reset_state(restore_accounts=True)
     return jsonify({"status": "ok", "count": 0}), 200
 
 

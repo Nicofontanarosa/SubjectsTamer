@@ -1,0 +1,39 @@
+info:
+  name: '[Player Manager - Test 94] Register - retry after Collector timeout'
+  type: http
+  seq: 94
+http:
+  method: POST
+  url: '{{playerManagerUrl}}/internal/registration'
+  auth: inherit
+  body:
+    type: json
+    data: "{\n  \"playerId\": \"test-registration-timeout\",\n  \"nickname\": \"IgnoredTimeoutRetry\"\n}"
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.player.playerId
+    operator: eq
+    value: test-registration-timeout
+  - expression: res.body.player.nickname
+    operator: eq
+    value: TimeoutPlayer
+  - expression: res.body.player.avatar
+    operator: eq
+    value: ranger
+  - expression: res.body.player.bio
+    operator: eq
+    value: ''
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

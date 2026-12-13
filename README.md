@@ -33,7 +33,9 @@ Through the platform, Tamers can:
 
 The ultimate goal of the game is to graduate by battling, defeating, and acquiring all available university subjects.
 
-![Subject Tamer game loop](docs/img/gameloop.png)
+<p align="center">
+  <img src="docs/img/gameloop.png" alt="Subject Tamer game loop">
+</p>
 
 ## ❍ Game Loop
 
@@ -59,6 +61,21 @@ When a striker has a department advantage:
 * The defender suffers a **-20% Defense** reduction.
 
 **Stat Scaling & Variance:** Base **HP, Attack, and Defense** come from catalog values or scale according to **CFU**. Afterward, each stat receives an independent, stable pseudo-random **reduction of 0–10 points per card**.
+
+### Card example
+
+<p align="center">
+  <img src="docs/img/database-systems.jpeg" alt="Database Systems card artwork" width="320">
+</p>
+
+**Database Systems** is a **Rare** Computer Science card worth **9 CFU**.
+
+| Attribute | Value |
+|---|---|
+| Stats (HP / ATK / DEF) | 151 / 18 / 15 |
+| Department bonus | +20% ATK when attacking Engineering |
+| Department weakness | -20% DEF when attacked by Law |
+
 
 ## 🐞 API Documentation
 
@@ -246,46 +263,72 @@ Do not use the battle fixture for normal gameplay.
 
 ## 📈 Load tests with Locust
 
-Run these commands from `code/`. First complete the certificate setup and start the application stack as described above; `secrets/ca-bundle.pem` is used to verify the local Gateway certificate. Install Locust once with `python -m pip install locust`.
+Run these commands from `code/`. Generate the application certificates first if needed. This dedicated Compose project runs a separate copy of the Gateway and all backend services; its five named data volumes are distinct and start empty, so the main application databases are not read or modified. The test Gateway publishes only on `127.0.0.1:5001`, with registration and login limits raised to 500 attempts per 60-second window. The ordinary application stack keeps its own Gateway on port 5000 and its normal limits.
 
-For load tests, start or recreate the Gateway with the dedicated override `gateway_carico.yml`. This override raises only the registration and login limits to 200 and 300 attempts per 60-second SQLite window respectively, leaving ports, certificates, volumes and network configuration unchanged:
+Start the isolated stack and wait for every service to become healthy:
 
 ```sh
 export SECRETS_GID="$(id -g)"
-docker compose -f docker-compose.yml -f gateway_carico.yml up -d --build --force-recreate gateway
+docker compose -p subjectstamer-loadtest \
+  -f docker-compose.yml -f docker-compose.loadtest.yml \
+  up -d --build --wait
 ```
 
-The higher limits make room for account creation and concurrent virtual-user login; `REGISTRATION_RATE_LIMIT=200` and `LOGIN_RATE_LIMIT=300` apply within the Gateway's fixed `RATE_WINDOW=60`-second SQLite window (`/tmp/gateway-rate-limit.sqlite`) and do not alter the normal application defaults. At the end of the tests, or whenever load-test limits are no longer needed, recreate the Gateway with the base Compose file only:
+Install Locust and the account setup dependency in a project-local virtual environment:
 
 ```sh
-docker compose -f docker-compose.yml up -d --build --force-recreate gateway
+python3 -m venv .venv-loadtest
+. .venv-loadtest/bin/activate
+python -m pip install --upgrade pip
+python -m pip install locust requests
 ```
 
-Create 120 accounts through the public Gateway. The script prompts for a password (at least 10 characters); alternatively, set `LOADTEST_PASSWORD` in the environment. The local credentials file is ignored by Git because it contains passwords:
+Create the fixed pool of 100 accounts through the isolated public Gateway:
 
 ```sh
-python3 manage_loadtest_users.py --ca-bundle secrets/ca-bundle.pem create --count 120
+python create_loadtest_users.py
 ```
 
-Run each load profile separately from the same directory. Each test lasts about 30 seconds, starts at 5 users per second, and uses a distinct account for each virtual user:
+On the first run, the script generates one random password for the 100 test accounts without prompting, then stores it with the account credentials in `.loadtest_users.json` with owner-only permissions; this file is Git-ignored. Keep this file: later runs use it to authenticate and reuse existing accounts instead of registering duplicates. Existing-account progress is printed once per 10 accounts, while each newly created account is reported immediately. Registration uses a 5-second connect timeout and 35-second response timeout. It retries transient network errors, `429` responses (respecting `Retry-After`), and `5xx` responses up to five times with backoff. If a registration response is lost, it checks whether the account was created before retrying.
+
+Run one virtual user per account. Each logs in once, starts one battle, attacks until a win or loss, and checks that the result appears in its encounter history:
 
 ```sh
-locust -f locustfile.py --headless --users 10 --spawn-rate 5 --run-time 30s
-locust -f locustfile.py --headless --users 50 --spawn-rate 5 --run-time 30s
-locust -f locustfile.py --headless --users 100 --spawn-rate 5 --run-time 30s
+locust -f locustfile.py --headless \
+  --users 100 --spawn-rate 10 --run-time 5m --stop-timeout 60 \
+  --exit-code-on-error 1
 ```
 
-The Locust tasks exercise the five Hall requests: profile, collection, catalog, encounter history, and tutorial. Login is performed once in `on_start()`, which extracts `access_token` from `POST /auth/login` and sends `Authorization: Bearer <token>` on the authenticated Hall requests. The script uses the locally generated CA bundle by default and lets request/response validation failures affect Locust metrics.
+Locust targets `https://localhost:5001` and verifies the Gateway using `secrets/ca-bundle.pem`. The 5-minute run time is a safety limit; Locust exits early once all 100 battles reach a terminal state and are present in encounter history. The battle `POST` requests have a 45-second client timeout and are deliberately not retried: after a timeout, retrying an attack could apply the action twice. The test reports an error unless all 100 battles reach a terminal state and are present in encounter history.
 
-After all runs, delete the test accounts and their associated game data. Cleanup logs in with each saved email/password, obtains a fresh access token, and sends `Authorization: Bearer <token>` with `DELETE /players/{playerId}`:
+### View results in the Locust web UI
+
+Keep the isolated Docker stack running, activate the load-test virtual environment from `code/`, and start Locust without `--headless`:
 
 ```sh
-python3 manage_loadtest_users.py --ca-bundle secrets/ca-bundle.pem cleanup
+. .venv-loadtest/bin/activate
+locust -f locustfile.py --web-host 127.0.0.1 --web-port 8089
 ```
 
-If cleanup reports failures, the remaining accounts stay in `loadtest_users.json` so the command can be retried. The account manager accepts `--base-url`, `--ca-bundle`, and `--users-file` options; the Locust file accepts the corresponding `LOADTEST_BASE_URL`, `LOADTEST_CA_BUNDLE`, and `LOADTEST_USERS_FILE` environment variables.
+Open [http://127.0.0.1:8089](http://127.0.0.1:8089). On the start page, set **Number of users** to `100` and **Spawn rate** to `10`, leave the host at the test Gateway (`https://localhost:5001`), and start the run. The GUI is bound to loopback, so it is not exposed to other machines on the network.
 
-Player Manager, Collector, and Encounter each own a persistent SQLite database. Active battle state is held in Game Manager memory and is discarded after 30 minutes of inactivity or when Game Manager restarts. Completed history and rewards are saved before a battle is reported complete.
+Use **Statistics** to inspect request counts, response times, and failures; **Charts** for live response-time/request-rate graphs; and **Failures** or **Exceptions** for error details. A successful run should show 100 logins, 100 battle starts, 100 encounter-history verifications, a variable number of battle actions, and zero failures. Locust stops the run automatically after all 100 battles finish; the GUI remains available to inspect the final statistics. Use the statistics page's CSV download controls if you want to save the results.
+
+When finished, stop the Locust web server with `Ctrl+C`, then exit the Python virtual environment:
+
+```sh
+deactivate
+```
+
+The test intentionally keeps its data. Each run appends 100 encounters, and victories add rewards to those players' collections; repeated runs therefore reuse progressed accounts, which may eventually collect every subject.
+
+The test data remains in the dedicated load-test volumes and the account file. Do not run `docker compose down -v`; it would delete those test databases. To stop the containers while preserving all test data, use:
+
+```sh
+docker compose -p subjectstamer-loadtest \
+  -f docker-compose.yml -f docker-compose.loadtest.yml stop
+```
+
 
 ## Point 2 — Data in use
 

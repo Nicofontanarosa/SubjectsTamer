@@ -1,18 +1,23 @@
-"""Locust workload for the authenticated Hall data requests."""
+"""Authenticated Locust workload: one login and one complete battle per account."""
 
 import itertools
 import json
+import logging
 import os
 import threading
 from pathlib import Path
 
+import gevent
 from locust import HttpUser, between, events, task
 from locust.exception import StopUser
 
 
-BASE_URL = os.environ.get("LOADTEST_BASE_URL", "https://localhost:5000").rstrip("/")
+BASE_URL = os.environ.get("LOADTEST_BASE_URL", "https://localhost:5001").rstrip("/")
 USERS_FILE = Path(
-    os.environ.get("LOADTEST_USERS_FILE", Path(__file__).with_name("loadtest_users.json"))
+    os.environ.get(
+        "LOADTEST_USERS_FILE",
+        Path(__file__).with_name(".loadtest_users.json"),
+    )
 ).expanduser()
 CA_BUNDLE = Path(
     os.environ.get(
@@ -20,193 +25,87 @@ CA_BUNDLE = Path(
         Path(__file__).with_name("secrets") / "ca-bundle.pem",
     )
 ).expanduser()
+EXPECTED_USERS = 300
+MAX_BATTLE_ACTIONS = 100
+REQUEST_TIMEOUT = 45
+LOGGER = logging.getLogger("locust.battle")
 
 
-def load_accounts(path):
-    """Load the account pool and fail early if credentials or the trusted CA are missing."""
+def load_accounts():
     if not CA_BUNDLE.is_file():
-        raise RuntimeError(
-            f"Local CA bundle not found: {CA_BUNDLE}. "
-            "Generate the project certificates or set LOADTEST_CA_BUNDLE."
-        )
+        raise RuntimeError(f"Gateway CA bundle not found: {CA_BUNDLE}")
     try:
-        with path.open(encoding="utf-8") as users_file:
-            data = json.load(users_file)
+        with USERS_FILE.open(encoding="utf-8") as source:
+            data = json.load(source)
     except (OSError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Could not read Locust accounts from {path}: {exc}") from exc
-
+        raise RuntimeError(f"Could not read account pool {USERS_FILE}: {exc}") from exc
     accounts = data.get("users") if isinstance(data, dict) else None
-    if not isinstance(accounts, list) or not accounts:
-        raise RuntimeError(f"No load-test accounts found in {path}")
+    if not isinstance(accounts, list) or len(accounts) != EXPECTED_USERS:
+        raise RuntimeError(
+            f"Expected exactly {EXPECTED_USERS} accounts in {USERS_FILE}"
+        )
     required = ("email", "password", "playerId")
-    if any(
-        not isinstance(account, dict)
-        or any(not isinstance(account.get(field), str) or not account[field] for field in required)
-        for account in accounts
-    ):
-        raise RuntimeError(f"Invalid account entry in {path}")
+    for index, account in enumerate(accounts, start=1):
+        if (
+            not isinstance(account, dict)
+            or any(
+                not isinstance(account.get(field), str) or not account[field]
+                for field in required
+            )
+            or account["email"] != f"locust-loadtest-{index:04d}@example.test"
+        ):
+            raise RuntimeError(f"Invalid load-test account at index {index}")
     return accounts
 
 
-ACCOUNTS = load_accounts(USERS_FILE)
+ACCOUNTS = load_accounts()
 _account_index = itertools.count()
 _account_lock = threading.Lock()
+_completed_battles = 0
+_completed_lock = threading.Lock()
 
 
 def acquire_account():
-    """Assign one account per virtual user without concurrent duplicate allocation."""
     with _account_lock:
         index = next(_account_index)
-        if index >= len(ACCOUNTS):
-            raise StopUser(
-                f"Only {len(ACCOUNTS)} test accounts are available; "
-                "create a larger pool before increasing Locust users."
-            )
-        return ACCOUNTS[index]
+    if index >= len(ACCOUNTS):
+        raise StopUser("No unique test account is available for this virtual user")
+    return ACCOUNTS[index]
 
 
-def is_profile(payload, player_id=None):
-    """Check the profile envelope returned by login and GET /players/{playerId}."""
-    player = payload.get("player") if isinstance(payload, dict) else None
-    if not isinstance(player, dict):
-        return False, "response is missing the player object"
-    required = ("playerId", "email", "nickname", "avatar", "bio", "createdAt")
-    if any(field not in player for field in required):
-        return False, "player profile is missing required fields"
-    if not all(isinstance(player[field], str) for field in required):
-        return False, "player profile contains invalid field types"
-    if any(not player[field] for field in ("playerId", "email", "nickname", "avatar", "createdAt")):
-        return False, "player profile contains an empty required value"
-    if player_id is not None and player["playerId"] != player_id:
-        return False, "returned playerId does not match the logged-in account"
-    return True, ""
+def parse_json(response, expected_statuses, metric_name):
+    if response.status_code not in expected_statuses:
+        response.failure(
+            f"expected HTTP {expected_statuses}, received {response.status_code}"
+        )
+        return None
+    try:
+        payload = response.json()
+    except ValueError:
+        response.failure("response is empty or invalid JSON")
+        return None
+    return payload
 
 
-def is_collection(payload):
-    """Validate the three starter cards, their active team, and progress counts."""
-    if not isinstance(payload, dict) or not isinstance(payload.get("monsters"), list):
-        return False, "response is missing the monsters array"
-    if len(payload["monsters"]) != 3:
-        return False, "a newly registered player must have three starter cards"
-    if not isinstance(payload.get("team"), list) or len(payload["team"]) != 3:
-        return False, "collection must contain a three-card team"
-    if any(not isinstance(monster_id, str) or not monster_id for monster_id in payload["team"]):
-        return False, "collection contains an invalid team card ID"
-    if len(set(payload["team"])) != 3:
-        return False, "collection team card IDs must be distinct"
-    progress = payload.get("progress")
-    if not isinstance(progress, dict):
-        return False, "response is missing progress"
-    if (
-        not isinstance(progress.get("owned"), int)
-        or isinstance(progress.get("owned"), bool)
-        or not isinstance(progress.get("total"), int)
-        or isinstance(progress.get("total"), bool)
-        or progress["owned"] < 0
-        or progress["total"] < 1
-    ):
-        return False, "collection progress values are invalid"
-    monster_ids = [
-        monster.get("id") if isinstance(monster, dict) else None
-        for monster in payload["monsters"]
-    ]
-    if any(not isinstance(monster_id, str) or not monster_id for monster_id in monster_ids):
-        return False, "collection contains an invalid monster"
-    if len(set(monster_ids)) != 3 or set(payload["team"]) != set(monster_ids):
-        return False, "the team must match the three owned starter cards"
-    if progress["owned"] != 3 or progress["total"] < progress["owned"]:
-        return False, "collection progress does not match the starter cards"
-    return True, ""
+def valid_battle(payload, player_id):
+    return (
+        isinstance(payload, dict)
+        and isinstance(payload.get("battleId"), str)
+        and bool(payload["battleId"])
+        and payload.get("playerId") == player_id
+        and payload.get("status") in ("in_progress", "won", "lost")
+        and isinstance(payload.get("team"), list)
+    )
 
 
-def is_catalog(payload):
-    """Check that the catalog contains uniquely identified cards and ownership flags."""
-    monsters = payload.get("monsters") if isinstance(payload, dict) else None
-    if not isinstance(monsters, list) or not monsters:
-        return False, "response is missing the catalog monsters"
-    if any(
-        not isinstance(monster, dict)
-        or not isinstance(monster.get("id"), str)
-        or not monster["id"]
-        or not isinstance(monster.get("owned"), bool)
-        for monster in monsters
-    ):
-        return False, "catalog contains an invalid monster"
-    monster_ids = [monster["id"] for monster in monsters]
-    if len(set(monster_ids)) != len(monster_ids):
-        return False, "catalog contains duplicate monster IDs"
-    return True, ""
-
-
-def is_history(payload):
-    """Validate encounter records and the requested 100-item pagination envelope."""
-    if not isinstance(payload, dict) or not isinstance(payload.get("encounters"), list):
-        return False, "response is missing the encounters array"
-    pagination = payload.get("pagination")
-    if not isinstance(pagination, dict):
-        return False, "response is missing pagination"
-    if (
-        pagination.get("limit") != 100
-        or pagination.get("offset") != 0
-        or not isinstance(pagination.get("total"), int)
-        or isinstance(pagination.get("total"), bool)
-        or pagination["total"] < 0
-    ):
-        return False, "encounter pagination values are invalid"
-    if pagination["total"] < len(payload["encounters"]):
-        return False, "encounter total is smaller than the returned page"
-    for encounter in payload["encounters"]:
-        if (
-            not isinstance(encounter, dict)
-            or not isinstance(encounter.get("battleId"), str)
-            or not encounter["battleId"]
-            or not isinstance(encounter.get("boss"), dict)
-            or not isinstance(encounter["boss"].get("id"), str)
-            or not isinstance(encounter.get("teamUsed"), list)
-            or len(encounter["teamUsed"]) != 3
-            or any(
-                not isinstance(card, dict) or not isinstance(card.get("id"), str)
-                for card in encounter["teamUsed"]
-            )
-            or encounter.get("result") not in ("win", "loss")
-            or not isinstance(encounter.get("outcome"), str)
-            or not isinstance(encounter.get("turns"), int)
-            or isinstance(encounter.get("turns"), bool)
-            or encounter["turns"] < 0
-            or not isinstance(encounter.get("startedAt"), str)
-            or not isinstance(encounter.get("completedAt"), str)
-        ):
-            return False, "encounter history contains an invalid record"
-    return True, ""
-
-
-def is_tutorial(payload):
-    """Check the title, objective, and non-empty rules returned by GET /tutorial."""
-    if not isinstance(payload, dict):
-        return False, "tutorial response must be a JSON object"
-    if (
-        not isinstance(payload.get("title"), str)
-        or not payload["title"]
-        or not isinstance(payload.get("objective"), str)
-        or not payload["objective"]
-        or not isinstance(payload.get("rules"), list)
-        or not payload["rules"]
-        or any(not isinstance(rule, str) or not rule for rule in payload["rules"])
-    ):
-        return False, "tutorial is missing its title, objective, or rules"
-    return True, ""
-
-
-# The Hall fetches all five resources; equal task weights keep the repeated workload balanced.
-class HallUser(HttpUser):
+class BattleUser(HttpUser):
     host = BASE_URL
-    wait_time = between(1, 3)
+    wait_time = between(0.1, 0.4)
 
     def on_start(self):
         self.client.verify = str(CA_BUNDLE)
         self.account = acquire_account()
         self.player_id = self.account["playerId"]
-        login_ok = False
         self.access_token = None
 
         with self.client.post(
@@ -216,99 +115,168 @@ class HallUser(HttpUser):
                 "password": self.account["password"],
             },
             name="POST /auth/login",
+            timeout=REQUEST_TIMEOUT,
             catch_response=True,
         ) as response:
-            if response.status_code != 200:
-                response.failure(f"expected HTTP 200, received {response.status_code}")
+            payload = parse_json(response, (200,), "POST /auth/login")
+            if payload is None:
+                pass
             else:
-                try:
-                    payload = response.json()
-                except ValueError:
-                    response.failure("login response is empty or invalid JSON")
+                player = payload.get("player")
+                token = payload.get("access_token")
+                if (
+                    not isinstance(player, dict)
+                    or player.get("playerId") != self.player_id
+                    or player.get("email") != self.account["email"]
+                    or not isinstance(token, str)
+                    or not token
+                ):
+                    response.failure("login returned the wrong profile or no access token")
                 else:
-                    valid, message = is_profile(payload, self.player_id)
-                    if valid and payload["player"]["email"] == self.account["email"]:
-                        access_token = payload.get("access_token")
-                        if not isinstance(access_token, str) or not access_token:
-                            response.failure("login response is missing a valid access_token")
-                        else:
-                            self.access_token = access_token
-                            response.success()
-                            login_ok = True
-                    else:
-                        response.failure(message or "login returned the wrong account")
-        if not login_ok:
-            raise StopUser("Login failed; this virtual user will not call Hall endpoints")
-        self.client.headers.update({"Authorization": f"Bearer {self.access_token}"})
+                    self.access_token = token
+                    response.success()
 
-    def request_json(self, path, metric_name, validator, params=None):
-        """Record unexpected status codes and invalid JSON/payloads as Locust failures."""
-        with self.client.get(
+        if not self.access_token:
+            raise StopUser("Login failed; no battle requests will be sent")
+        self.client.headers.update(
+            {"Authorization": f"Bearer {self.access_token}"}
+        )
+
+    def post_battle_json(self, path, body, metric_name, expected_statuses):
+        with self.client.post(
             path,
-            params=params,
+            json=body,
             name=metric_name,
+            timeout=REQUEST_TIMEOUT,
             catch_response=True,
         ) as response:
-            if response.status_code != 200:
-                response.failure(f"expected HTTP 200, received {response.status_code}")
-                return
-            try:
-                payload = response.json()
-            except ValueError:
-                response.failure("response is empty or invalid JSON")
-                return
-            valid, message = validator(payload)
-            if valid:
-                response.success()
-            else:
-                response.failure(message)
+            payload = parse_json(response, expected_statuses, metric_name)
+            if payload is None:
+                return None
+            if not valid_battle(payload, self.player_id):
+                response.failure("battle response is missing valid player or state fields")
+                return None
+            response.success()
+            return payload
 
-    @task(1)
-    def hall_profile(self):
-        self.request_json(
-            f"/players/{self.player_id}",
-            "GET /players/{playerId}",
-            lambda payload: is_profile(payload, self.player_id),
-        )
-
-    @task(1)
-    def hall_collection(self):
-        self.request_json(
-            f"/players/{self.player_id}/collection",
-            "GET /players/{playerId}/collection",
-            is_collection,
-        )
-
-    @task(1)
-    def hall_catalog(self):
-        self.request_json(
-            "/monsters",
-            "GET /monsters",
-            is_catalog,
-            params={"playerId": self.player_id},
-        )
-
-    @task(1)
-    def hall_encounters(self):
-        self.request_json(
+    def verify_history(self, battle_id, expected_result):
+        with self.client.get(
             f"/players/{self.player_id}/encounters",
-            "GET /players/{playerId}/encounters",
-            is_history,
             params={"limit": 100},
-        )
+            name="GET /players/{playerId}/encounters (battle verification)",
+            timeout=REQUEST_TIMEOUT,
+            catch_response=True,
+        ) as response:
+            payload = parse_json(response, (200,), "encounter history")
+            if payload is None:
+                return False
+            encounters = payload.get("encounters") if isinstance(payload, dict) else None
+            if not isinstance(encounters, list):
+                response.failure("encounter history is missing its encounters array")
+                return False
+            match = next(
+                (
+                    encounter
+                    for encounter in encounters
+                    if isinstance(encounter, dict)
+                    and encounter.get("battleId") == battle_id
+                ),
+                None,
+            )
+            if (
+                not isinstance(match, dict)
+                or match.get("result") not in ("win", "loss")
+                or match["result"] != expected_result
+            ):
+                response.failure(
+                    "completed battle result is missing or differs from encounter history"
+                )
+                return False
+            response.success()
+            return True
 
-    @task(1)
-    def hall_tutorial(self):
-        self.request_json("/tutorial", "GET /tutorial", is_tutorial)
+    @task
+    def complete_one_battle(self):
+        battle = self.post_battle_json(
+            "/battles",
+            {"playerId": self.player_id},
+            "POST /battles",
+            (200, 201),
+        )
+        if battle is None:
+            raise StopUser("Could not start a valid battle")
+
+        for _ in range(MAX_BATTLE_ACTIONS):
+            if battle["status"] in ("won", "lost"):
+                break
+            living_team = [
+                member
+                for member in battle["team"]
+                if isinstance(member, dict)
+                and isinstance(member.get("id"), str)
+                and isinstance(member.get("currentHp"), int)
+                and not isinstance(member.get("currentHp"), bool)
+                and member["currentHp"] > 0
+            ]
+            if battle["status"] != "in_progress" or not living_team:
+                LOGGER.error("Battle state cannot continue for player %s", self.player_id)
+                raise StopUser("Battle response has no valid living attacker")
+
+            battle = self.post_battle_json(
+                f"/battles/{battle['battleId']}/actions",
+                {
+                    "playerId": self.player_id,
+                    "actionType": "attack",
+                    "moveId": living_team[0]["id"],
+                },
+                "POST /battles/{battleId}/actions",
+                (200,),
+            )
+            if battle is None:
+                raise StopUser("Battle action failed; POST actions are not retried")
+        else:
+            LOGGER.error(
+                "Battle exceeded %d actions for player %s",
+                MAX_BATTLE_ACTIONS,
+                self.player_id,
+            )
+            raise StopUser("Battle did not reach a terminal state")
+
+        if battle["status"] not in ("won", "lost"):
+            raise StopUser("Battle response did not contain a terminal status")
+        if battle.get("result") not in ("win", "loss"):
+            raise StopUser("Battle response did not contain a valid result")
+        if not self.verify_history(battle["battleId"], battle["result"]):
+            raise StopUser("Completed battle was not persisted in encounter history")
+
+        global _completed_battles
+        with _completed_lock:
+            _completed_battles += 1
+            completed = _completed_battles
+        LOGGER.info(
+            "Verified terminal battle %d/%d for player %s (%s)",
+            completed,
+            len(ACCOUNTS),
+            self.player_id,
+            battle.get("result"),
+        )
+        if completed == len(ACCOUNTS):
+            gevent.spawn_later(0.1, self.environment.runner.quit)
+        raise StopUser()
 
 
 @events.test_start.add_listener
-def validate_user_count(environment):
-    # Do not silently run fewer users than requested when the account pool is too small.
+def validate_requested_user_count(environment):
     runner = environment.runner
     target_user_count = getattr(runner, "target_user_count", None)
     if target_user_count is not None and target_user_count > len(ACCOUNTS):
         raise RuntimeError(
-            f"Locust was configured for {target_user_count} users, but only "
-            f"{len(ACCOUNTS)} accounts are available."
+            f"Requested {target_user_count} users but only {len(ACCOUNTS)} accounts exist"
         )
+
+
+@events.test_stop.add_listener
+def report_completed_battles(environment, **_kwargs):
+    LOGGER.info("Terminal battles verified: %d/%d", _completed_battles, len(ACCOUNTS))
+    if _completed_battles != len(ACCOUNTS):
+        environment.process_exit_code = 1

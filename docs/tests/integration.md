@@ -108,5 +108,3 @@ Source collection: [`code/tests/integration_tests/Integration/`](../../code/test
 | <small><code>13 — Authenticator - Integration</code></small> | Login before deleting duplicate nickname account | <code>POST /auth/login</code> | json <code>{&quot;email&quot;:&quot;{{player-test-email-2}}&quot;,&quot;password&quot;:&quot;{{player-test-password}}&quot;}</code> |
 | <small><code>14 — Player Manager - Integration</code></small> | Delete unexpected duplicate-nickname registration | <code>DELETE /players/{{duplicateNicknamePlayerId}}</code> | no body |
 | <small><code>15 — Authenticator - Integration</code></small> | Duplicate-nickname account cannot log in | <code>POST /auth/login</code> | json <code>{&quot;email&quot;:&quot;{{player-test-email-2}}&quot;,&quot;password&quot;:&quot;{{player-test-password}}&quot;}</code> |
-
-Cross-check: the supplied integration document reports 71 requests and 215 declared runtime assertions across the seven phases. The repository contains 72 request files in those phases (folder metadata excluded). Reconcile the one-request difference and assertion count against Bruno before relying on the PDF figures as current.

@@ -20,19 +20,95 @@ All team members collaborated on the initial **Design & Planning** phase, includ
 
 #   🚸 A project by the GRASP group
 
-Subject Tamer is a single-player card game inspired by the University of Pisa. Each card represents a university course and is illustrated with artwork. The browser client is written in plain JavaScript, while game logic and player progress are handled by backend services.
+Subject Tamer is a single-player card game inspired by the University of Pisa. Each card represents a [university course](docs/game-subject.md) and is illustrated with artwork. The browser client is written in plain JavaScript, while game logic and player progress are handled by backend services.
 
-## API Documentation
+# 🎲 Product Overview
+
+**Monster Tamer** serves as the backend system for a game where users, known as **Tamers**, manage a persistent collection of monsters, represented in this setting as **university subjects**. 
+Through the platform, Tamers can:
+* **Build Custom Teams:** Assemble strategic lineups from their personal collection to take on various in-game encounters.
+* **Complete Encounters:** Resolve combat outcomes and earn opportunities to unlock **stronger and rarer subjects**.
+* **Review History:** Access and inspect detailed historical records of all previously completed encounters.
+* **Tuturial Tab**: Read a brief overview of the game alongside the core gameplay rules outlined above.
+
+The ultimate goal of the game is to graduate by battling, defeating, and acquiring all available university subjects.
+
+![Subject Tamer game loop](docs/img/gameloop.png)
+
+## ❍ Game Loop
+
+1. **Register & Claim Your Starter Team:** Sign up using an email address, password, and Tamer name. To kick off your journey, **three distinct random 6- or 9-CFU cards** are automatically bound to your starting team.
+2. **Manage Collection, Codex & Lineup:** Browse your owned subjects alongside the full playable codex to see what is available. You can customize, edit, and save a **three-card active team** tailored to upcoming challenges.
+3. **Initiate an Encounter:** Launch a battle against an opponent selected by the **Game Manager**. It picks an unowned subject using **CFU-weighted odds**, boosts its **HP, Attack, and Defense by 150% (2.5x total)**, and flips for initiative to determine turn order.
+4. **Execute Combat & Claim Rewards:** Pick one of your active, living companions to attack. The boss then retaliates against a randomly chosen living companion on your team:
+   * **Victory:** You unlock the normal, unboosted version of the defeated subject, and never encounter or fight a boss/subject that is already part of your collection anymore.
+   * **Defeat:** You walk away with no new subject reward.
+5. **Track Progress & Recover:** Check your encounter chronicle and monitor your overall graduation progress. Your whole team is **automatically healed after every finished encounter**, and there are **no stamina limits** restricting how often you play.
+
+### Combat Rules & Department Wheel
+
+Departmental matchups follow a cyclical advantage wheel:
+
+* **Computer Science** beats **Engineering**
+* **Engineering** beats **Medicine and Surgery**
+* **Medicine and Surgery** beats **Law**
+* **Law** beats **Computer Science**
+
+When a striker has a department advantage:
+* The attacker gains **+20% Attack**.
+* The defender suffers a **-20% Defense** reduction.
+
+**Stat Scaling & Variance:** Base **HP, Attack, and Defense** come from catalog values or scale according to **CFU**. Afterward, each stat receives an independent, stable pseudo-random **reduction of 0–10 points per card**.
+
+## 🐞 API Documentation
 
 Browse the endpoints for Authenticator, Collector, Encounter, Game Manager, Gateway, and Player Manager in the [interactive API documentation](https://nicofontanarosa.github.io/SubjectsTamer/), or view their OpenAPI specifications directly in [`docs/openapi`](docs/openapi).
 
+On each page load, the frontend clears its legacy authentication keys from `localStorage` and displays the sign-in screen; it does not restore a saved profile or session. The current profile and access token stay in JavaScript memory, so reloading the page requires signing in again. Sign-in sends `POST /auth/login` to the API Gateway over HTTPS, while account creation sends `POST /players`. Both requests use JSON and, because the frontend and Gateway are different origins, require a CORS `OPTIONS` preflight; the browser can reuse a cached preflight result. 
+
+After successful sign-in or registration, the frontend loads the game data with five authenticated `GET` requests in parallel through the Gateway:
+
+| Request | Service |
+|---|---|
+| `GET /players/{playerId}` | Player Manager |
+| `GET /players/{playerId}/collection` | Collector |
+| `GET /monsters?playerId={playerId}` | Collector |
+| `GET /players/{playerId}/encounters?limit=100` | Encounter |
+| `GET /tutorial` | Player Manager |
+
+Once these requests succeed, the frontend renders the Hall. Rendering the Hall makes no additional API calls, and the Hall itself displays no card images; other views load artwork when their cards are rendered. Since the five requests include an `Authorization` header, the browser may also send CORS preflights for them.
+
+### Collection progress and image cache
+
+The collection response includes progress counts, but the Collection view calculates the “Road to graduation” display from the loaded lists: `state.collection.length` is the number owned, `state.catalog.length` is the catalog total, and the percentage is `Math.round(owned / total * 100)`. For example, 8 owned cards out of 63 gives `8 / 63` and `13%`.
+
+Card artwork is fetched from `GET /monsters/{monsterId}/image`. The frontend's `imageCache`, keyed by monster ID, keeps a promise for the object URL created from each downloaded image blob. This reuses the same download during the session and prevents duplicate concurrent requests. If a download fails, its cache entry is removed so a later render can retry. On logout, the frontend revokes the object URLs and clears the cache; it also revokes the URLs when the page is left. Collector's image endpoint allows conditional responses with a one-hour cache lifetime, but the Gateway sets `Cache-Control: no-store` and the frontend's shared `fetch` helper uses `cache: "no-store"`, so browser HTTP caching is not used by the app.
+
 ## Repository file list
 
-Browse [the repository file index](docs/FILE_INDEX.md) for a structured overview of tracked files, grouped by directory and purpose, with a brief explanation of each group. It covers source code, configuration, tests, and documentation; generated secrets and other Git-ignored local files are excluded.
+Browse [the repository file index](docs/FILE_INDEX.md) for a structured overview of tracked files, grouped by directory and purpose, with a brief explanation of each group. It covers source code, configuration, tests, and documentation.
 
-# 🤸 Quickstart
+### Project structure
+
+```text
+code/
+├── authenticator/       Authentication, identity, and sessions
+├── collector/           Subject catalog, collections, and teams
+├── common/              Shared service helpers
+├── encounter/           Encounter history
+├── frontend/            Web application
+├── game_manager/        Battle logic and rewards
+├── gateway/             Public API entry point
+├── player_manager/      Registration, profiles, and account lifecycle
+├── scripts/             Setup and maintenance scripts
+├── shared/              Catalog data, tutorial, and subject artwork
+└── tests/               Component, integration, and Docker tests
+```
+
+# 🤸 Quickstart ( FARE LINUX E WSL )
 
 For the first setup only, open a terminal in the `code/` directory and create the local certificates:
+
 
 ```sh
 ./scripts/make-secrets.sh
@@ -40,7 +116,7 @@ For the first setup only, open a terminal in the `code/` directory and create th
 
 `make-secrets.sh` creates self-signed certificates and Fernet data-encryption keys in two separate bundles: `secrets/` for the application and `secrets-test/` for component tests (including their stubs). It reuses existing certificates and keys; set `REGENERATE_TLS_CERTS=1` only when you intentionally want to replace certificates. Keep both directories out of version control.
 
-For each backend start, run:
+Run:
 
 ```sh
 export SECRETS_GID="$(id -g)"
@@ -102,7 +178,7 @@ The inventories below summarize the Bruno component and end-to-end test cases cu
 | API Gateway | Gateway checks are included in the [integration test inventory](docs/tests/integration.md); there is no separate Gateway component collection. |
 | Integration (all services) | [End-to-end test inventory](docs/tests/integration.md) |
 
-These pages are intended as a maintainable reference: add a case to its inventory when adding it to the corresponding Bruno collection, keeping the collection order. The inventories also note differences between the supplied test documents and the current repository definitions.
+These pages are intended as a maintainable reference: add a case to its inventory when adding it to the corresponding Bruno collection, keeping the collection order.
 
 # 🧪 Component tests with Bruno
 
@@ -126,17 +202,8 @@ docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.
 docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml up --build -d --wait
 ```
 
-DEVELOPER MODE
-
-If startup fails with `500 Internal Server Error` referencing `~/.docker/desktop/docker.sock` or `buildx_buildkit_default`, the selected Docker Desktop engine/BuildKit is unavailable; this is not a Compose-file error. Check `docker context ls` and `docker version`. If the `default` context points to a running Docker Engine, switch to it and rerun the commands:
-
-
-togleire questo errore e mettere guida con foto di uso bruno per test
-
-```sh
-docker context use default
-docker version
-```
+# DEVELOPER MOD
+mettere guida con foto di uso bruno per test
 
 Then run the full Bruno collection over HTTPS from the collection root:
 
@@ -219,78 +286,6 @@ python3 manage_loadtest_users.py --ca-bundle secrets/ca-bundle.pem cleanup
 If cleanup reports failures, the remaining accounts stay in `loadtest_users.json` so the command can be retried. The account manager accepts `--base-url`, `--ca-bundle`, and `--users-file` options; the Locust file accepts the corresponding `LOADTEST_BASE_URL`, `LOADTEST_CA_BUNDLE`, and `LOADTEST_USERS_FILE` environment variables.
 
 Player Manager, Collector, and Encounter each own a persistent SQLite database. Active battle state is held in Game Manager memory and is discarded after 30 minutes of inactivity or when Game Manager restarts. Completed history and rewards are saved before a battle is reported complete.
-
-# ⚙️ How does it work?
-
-For detailed architectural and functional specifications, please refer to the `doc/` directory. The OpenAPI specification files for the microservices are located in the `docs/openapi/` directory and can be viewed via Swagger UI.
-
-## Game loop
-
-1. Register with an email, password, and tamer name. Three distinct random 6/9-CFU cards are bound to your first team.
-2. Inspect your collection and the complete playable codex; edit and save a three-card team.
-3. Start an encounter. Game Manager selects an unowned subject with CFU-weighted odds, raises its HP/Attack/Defense by 150% (2.5x total), and tosses initiative.
-4. Choose a living companion to strike. The boss answers against a random living companion. A victory awards the normal, unboosted subject; a defeat awards nothing.
-5. View your chronicle and graduation progress. The entire team heals after every concluded encounter; there are no stamina limits.
-
-Department advantages form a wheel: 
-
-- Computer Science > Engineering > Medicine and Surgery > Law > Computer Science.
-
-An advantaged strike gains 20% Attack and the defender receives 20% less Defense. HP, Attack, and Defense start from catalog values or scale with CFU, then each receives an independent, stable pseudo-random **reduction of 0-10 points per card**. The reduction is derived from the card ID, so a card's stats match across services and do not change between requests. The battle engine scales player and boss strike power separately to keep encounters playable while retaining the stat buff and department modifiers.
-
-### Image-backed catalog
-
-Only subjects with matching artwork in `shared/assets/` are enabled: 15 Computer Science courses, 14 Engineering courses, 16 Medicine and Surgery courses, and 18 Law courses (63 in total). Their catalog records, department, CFU, derived rarity/stats, and artwork paths are in `shared/catalog.json`; the corresponding card images are served by the Collector. New subjects are not added unless matching project artwork is provided.
-
-### Project structure
-
-```text
-code/
-├── collector/            Persistent owned-card collection and team validation
-├── common/               Shared catalog and SQLite helpers
-├── encounter/            Persistent encounter history
-├── frontend/             Responsive fantasy UI and image assets
-├── game_manager/         In-memory turn-based battle lifecycle and rewards
-├── gateway/              The only host-published REST entry point
-├── player_manager/       Registration, password login, profiles, and tutorial
-├── shared/               Image-backed catalog, tutorial, and card artwork
-├── docs/openapi/         Public and service REST API contracts
-└── docker-compose.yml    Backend deployment
-```
-
-## Services and REST API
-
-| Service | Responsibility | Main endpoints |
-|---|---|---|
-| API Gateway | HTTPS route dispatch | `GET /health`, all public routes below |
-| Player Manager | Account creation/login, profile, deletion coordination, tutorial | `POST /players`, `POST /auth/login`, `POST /auth/logout`, `GET/PUT/DELETE /players/{playerId}`, `GET /tutorial` |
-| Collector | Collection, image delivery, exact-three team validation | `GET /monsters`, `GET /players/{playerId}/collection`, `GET /monsters/{monsterId}/image`, `PUT /players/{playerId}/team` |
-| Game Manager | Boss selection, initiative, turn processing, outcomes, reward orchestration | `POST /battles`, `POST /battles/{battleId}/actions` |
-| Encounter | Idempotent result persistence and player history | `GET /players/{playerId}/encounters` |
-
-Service-to-service endpoints are documented separately under `docs/openapi/`. The gateway does not forward `/internal/` paths, and no internal service port is published. There are no bearer-token or internal-token headers.
-
-# API calls on startup and login
-
-When the frontend opens with no player profile saved in the browser, it displays the login page without making an API request. Submitting the login form sends `POST /auth/login` with the email and password to the API Gateway over HTTPS; because the request uses JSON from a different origin, the browser first sends an `OPTIONS /auth/login` CORS preflight. The Gateway forwards the `POST` to Player Manager over HTTPS. A successful response contains the player profile, which the frontend saves in `localStorage`.
-
-The frontend then loads the data needed by the game with five `GET` requests in parallel through the Gateway:
-
-| Request | Service |
-|---|---|
-| `GET /players/{playerId}` | Player Manager |
-| `GET /players/{playerId}/collection` | Collector |
-| `GET /monsters?playerId={playerId}` | Collector |
-| `GET /players/{playerId}/encounters?limit=100` | Encounter |
-| `GET /tutorial` | Player Manager |
-
-Once these requests succeed, the frontend renders the Hall; rendering that page does not trigger additional API calls. The current Hall has no card images. If a profile is already saved in `localStorage` when the frontend opens, it skips the login page and loads the same five resources directly.
-
-### Collection progress and image cache
-
-The Collector responses include progress counts, but the frontend calculates the “Road to graduation” display from the loaded lists: `state.collection.length` is the number owned, `state.catalog.length` is the catalog total, and the percentage is `Math.round(owned / total * 100)`. For example, 8 owned cards out of 63 gives `8 / 63` and `13%`.
-
-Card artwork is fetched from `GET /monsters/{monsterId}/image`. In the frontend, `imageCache` keeps a promise for each card's downloaded image blob and its generated object URL, keyed by monster ID. This reuses the same download when an image is requested again during that page session and avoids duplicate concurrent requests. If a download fails, its cache entry is removed so a later render can retry. Object URLs are revoked and the map cleared on logout; URLs are also revoked when the page is left. The Collector marks image responses as conditionally cacheable for one hour, but the frontend's shared `fetch` helper sets `cache: "no-store"` on API requests, so browser HTTP caching is not relied on by these calls.
 
 ## Point 2 — Data in use
 

@@ -60,5 +60,3 @@ Source collection: [`code/tests/component_tests/Game Manager/`](../../code/tests
 | <small><code>Game Manager - Hardening 2</code></small> | Reject infinite JSON number | <code>POST /battles</code> | text <code>{&quot;playerId&quot;:&quot;hardening-probe&quot;,&quot;probe&quot;:1e999}</code> |
 | <small><code>Game Manager - Hardening 3</code></small> | Reject overlong JSON string | <code>POST /battles</code> | text <code>{&quot;playerId&quot;:&quot;hardening-probe&quot;,&quot;probe&quot;:&quot;{{hardeningLongText}}&quot;}</code> |
 | <small><code>Game Manager - Hardening 4</code></small> | Reject control character in JSON string | <code>POST /battles</code> | text <code>{&quot;playerId&quot;:&quot;hardening-probe&quot;,&quot;probe&quot;:&quot;a\u0000b&quot;}</code> |
-
-Cross-check: the supplied Game Manager document covers GM 01–44. The current collection adds access-security tests 45–52 and four JSON-hardening requests.

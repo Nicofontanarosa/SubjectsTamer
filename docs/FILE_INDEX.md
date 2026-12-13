@@ -51,6 +51,7 @@ This index covers files tracked by Git. Repeated files are grouped with path pat
 | `docs/index.html` | Entry page for the published interactive API documentation. |
 | `docs/FILE_INDEX.md` | This index of repository paths and their purpose. |
 | `docs/openapi/*.yaml` | OpenAPI contracts for the Gateway and the Authenticator, Collector, Encounter, Game Manager, and Player Manager services. |
+| `docs/game-subject.md` | English-language inventory of game subjects, CFU, departments, and game IDs. |
 | `docs/tests/*.md` | Human-readable inventories of the Bruno component and integration test cases, in suite order. |
 | `docs/pdf/*.pdf` | Project reference documents, including architecture, data, requirements, product overview, kickoff, and test documentation. |
 | `docs/pdf/*.png` | PNG companion diagram for the project architecture document. |

@@ -10,8 +10,9 @@ from pathlib import Path
 import gevent
 from locust import HttpUser, between, events, task
 from locust.exception import StopUser
+from locust.runners import LocalRunner
 
-
+# Load test configuration from environment variables, using safe defaults.
 BASE_URL = os.environ.get("LOADTEST_BASE_URL", "https://localhost:5001").rstrip("/")
 USERS_FILE = Path(
     os.environ.get(
@@ -22,15 +23,18 @@ USERS_FILE = Path(
 CA_BUNDLE = Path(
     os.environ.get(
         "LOADTEST_CA_BUNDLE",
-        Path(__file__).with_name("secrets") / "ca-bundle.pem",
+        Path(__file__).resolve().parents[2] / "secrets" / "ca-bundle.pem",
     )
 ).expanduser()
-EXPECTED_USERS = 300
+
+# Define workload limits and request timeout.
+EXPECTED_USERS = 150
 MAX_BATTLE_ACTIONS = 100
 REQUEST_TIMEOUT = 45
 LOGGER = logging.getLogger("locust.battle")
 
 
+# Load and validate the predefined test accounts before starting the workload.
 def load_accounts():
     if not CA_BUNDLE.is_file():
         raise RuntimeError(f"Gateway CA bundle not found: {CA_BUNDLE}")
@@ -58,13 +62,18 @@ def load_accounts():
     return accounts
 
 
+# Load accounts once and share the pool across all virtual users.
 ACCOUNTS = load_accounts()
+
+# Synchronize account allocation and workload completion counters.
 _account_index = itertools.count()
 _account_lock = threading.Lock()
 _completed_battles = 0
+_failed_users = 0
 _completed_lock = threading.Lock()
+_expected_battles = 0
 
-
+# Assign each virtual user a unique account to prevent credential reuse.
 def acquire_account():
     with _account_lock:
         index = next(_account_index)
@@ -72,7 +81,8 @@ def acquire_account():
         raise StopUser("No unique test account is available for this virtual user")
     return ACCOUNTS[index]
 
-
+# Validate the HTTP status and decode the JSON response.
+# Mark invalid responses as failures in Locust statistics.
 def parse_json(response, expected_statuses, metric_name):
     if response.status_code not in expected_statuses:
         response.failure(
@@ -86,7 +96,7 @@ def parse_json(response, expected_statuses, metric_name):
         return None
     return payload
 
-
+# Check that a battle response contains the expected player and state fields.
 def valid_battle(payload, player_id):
     return (
         isinstance(payload, dict)
@@ -97,17 +107,34 @@ def valid_battle(payload, player_id):
         and isinstance(payload.get("team"), list)
     )
 
-
 class BattleUser(HttpUser):
+    # Configure the target server and a short random delay between tasks.
     host = BASE_URL
     wait_time = between(0.1, 0.4)
 
+    # Record a failed virtual user and stop the test when all users finish.
+    def fail_user(self, message):
+        global _failed_users
+
+        with _completed_lock:
+            _failed_users += 1
+            finished = _completed_battles + _failed_users
+        LOGGER.error("User failed: %s", message)
+        if finished >= _expected_battles:
+            gevent.spawn_later(0.1, self.environment.runner.quit)
+        raise StopUser(message)
+
+    # Assign an account, authenticate once, and configure bearer authentication.
     def on_start(self):
         self.client.verify = str(CA_BUNDLE)
-        self.account = acquire_account()
+        try:
+            self.account = acquire_account()
+        except StopUser as exc:
+            self.fail_user(str(exc))
         self.player_id = self.account["playerId"]
         self.access_token = None
 
+        # Authenticate with the account credentials and validate the returned profile.
         with self.client.post(
             "/auth/login",
             json={
@@ -137,11 +164,12 @@ class BattleUser(HttpUser):
                     response.success()
 
         if not self.access_token:
-            raise StopUser("Login failed; no battle requests will be sent")
+            self.fail_user("Login failed; no battle requests will be sent")
         self.client.headers.update(
             {"Authorization": f"Bearer {self.access_token}"}
         )
 
+    # Send an authenticated battle request and validate its JSON response.
     def post_battle_json(self, path, body, metric_name, expected_statuses):
         with self.client.post(
             path,
@@ -159,6 +187,7 @@ class BattleUser(HttpUser):
             response.success()
             return payload
 
+    # Confirm that the completed battle was persisted with the expected result.
     def verify_history(self, battle_id, expected_result):
         with self.client.get(
             f"/players/{self.player_id}/encounters",
@@ -195,8 +224,10 @@ class BattleUser(HttpUser):
             response.success()
             return True
 
+    # Execute one complete battle, from creation through terminal-state verification.
     @task
     def complete_one_battle(self):
+        # Create a new battle for the authenticated player.
         battle = self.post_battle_json(
             "/battles",
             {"playerId": self.player_id},
@@ -204,11 +235,14 @@ class BattleUser(HttpUser):
             (200, 201),
         )
         if battle is None:
-            raise StopUser("Could not start a valid battle")
+            self.fail_user("Could not start a valid battle")
 
+        # Keep attacking until the battle ends or the action limit is reached.
         for _ in range(MAX_BATTLE_ACTIONS):
             if battle["status"] in ("won", "lost"):
                 break
+
+            # Select the first team member with valid data and positive HP.
             living_team = [
                 member
                 for member in battle["team"]
@@ -220,8 +254,9 @@ class BattleUser(HttpUser):
             ]
             if battle["status"] != "in_progress" or not living_team:
                 LOGGER.error("Battle state cannot continue for player %s", self.player_id)
-                raise StopUser("Battle response has no valid living attacker")
+                self.fail_user("Battle response has no valid living attacker")
 
+            # Submit one attack and use the returned state for the next iteration.
             battle = self.post_battle_json(
                 f"/battles/{battle['battleId']}/actions",
                 {
@@ -233,50 +268,80 @@ class BattleUser(HttpUser):
                 (200,),
             )
             if battle is None:
-                raise StopUser("Battle action failed; POST actions are not retried")
-        else:
+                self.fail_user("Battle action failed; POST actions are not retried")
+
+        # Fail if the battle did not reach a terminal state within the action limit.
+        if battle["status"] not in ("won", "lost"):
             LOGGER.error(
                 "Battle exceeded %d actions for player %s",
                 MAX_BATTLE_ACTIONS,
                 self.player_id,
             )
-            raise StopUser("Battle did not reach a terminal state")
+            self.fail_user("Battle did not reach a terminal state")
 
-        if battle["status"] not in ("won", "lost"):
-            raise StopUser("Battle response did not contain a terminal status")
+        # Validate the final result and confirm it is stored in encounter history.
         if battle.get("result") not in ("win", "loss"):
-            raise StopUser("Battle response did not contain a valid result")
+            self.fail_user("Battle response did not contain a valid result")
         if not self.verify_history(battle["battleId"], battle["result"]):
-            raise StopUser("Completed battle was not persisted in encounter history")
+            self.fail_user("Completed battle was not persisted in encounter history")
 
+        # Update the successful completion counter and stop when all users are done.
         global _completed_battles
         with _completed_lock:
             _completed_battles += 1
             completed = _completed_battles
+            finished = _completed_battles + _failed_users
         LOGGER.info(
             "Verified terminal battle %d/%d for player %s (%s)",
             completed,
-            len(ACCOUNTS),
+            _expected_battles,
             self.player_id,
             battle.get("result"),
         )
-        if completed == len(ACCOUNTS):
+        if finished >= _expected_battles:
             gevent.spawn_later(0.1, self.environment.runner.quit)
         raise StopUser()
 
-
+# Validate the test configuration and reset counters before the workload starts.
 @events.test_start.add_listener
 def validate_requested_user_count(environment):
+    global _account_index, _completed_battles, _expected_battles, _failed_users
+
     runner = environment.runner
+
+    # Restrict execution to a single-process Locust runner.
+    if not isinstance(runner, LocalRunner):
+        raise RuntimeError("Distributed Locust runs are not supported by this load test")
+
+    # Ensure the requested number of virtual users can be assigned unique accounts.
     target_user_count = getattr(runner, "target_user_count", None)
-    if target_user_count is not None and target_user_count > len(ACCOUNTS):
+    if not isinstance(target_user_count, int) or target_user_count < 1:
+        raise RuntimeError("Could not determine a positive requested Locust user count")
+    if target_user_count > len(ACCOUNTS):
         raise RuntimeError(
             f"Requested {target_user_count} users but only {len(ACCOUNTS)} accounts exist"
         )
 
+    # Reset shared state to support a clean test run.
+    with _account_lock:
+        _account_index = itertools.count()
+    with _completed_lock:
+        _completed_battles = 0
+        _failed_users = 0
+    _expected_battles = target_user_count
 
+# Report final workload statistics and mark incomplete or failed runs as unsuccessful.
 @events.test_stop.add_listener
 def report_completed_battles(environment, **_kwargs):
-    LOGGER.info("Terminal battles verified: %d/%d", _completed_battles, len(ACCOUNTS))
-    if _completed_battles != len(ACCOUNTS):
+    LOGGER.info(
+        "Terminal battles verified: %d/%d; failed users: %d",
+        _completed_battles,
+        _expected_battles,
+        _failed_users,
+    )
+    if (
+        _expected_battles < 1
+        or _failed_users > 0
+        or _completed_battles != _expected_battles
+    ):
         environment.process_exit_code = 1

@@ -28,8 +28,9 @@ This index covers files tracked by Git. Repeated files are grouped with path pat
 | `code/player_manager/**` | Player profiles and account lifecycle coordination, tutorial route, persistence, dependencies, and container setup. |
 | `code/scripts/make-secrets.sh` | Creates Git-ignored `secrets/` and `secrets-test/` bundles with self-signed TLS certificate/key pairs, `ca-bundle.pem`, RSA JWT signing keys, Fernet data-encryption keys, and application service-to-service credentials. Public certificates, CA bundles, and the JWT public key use mode `644`; private keys and data/service secrets use `640`, readable only by the owner and authorized group. It does not create a database password; services use SQLite. |
 | `code/*/Dockerfile` | Builds the seven application and frontend images. All run as non-root users: the six backend services use `USER 10001:10001` (`appuser`), and the frontend uses `USER 101` with unprivileged Nginx. Backend Flask services run under Gunicorn with TLS certificates and keys mounted at `/run/secrets/cert` and `/run/secrets/key`; Nginx serves the static files. |
-| `code/locustfile.py` | Locust scenarios for exercising the API under load. |
-| `code/manage_loadtest_users.py` | Creates or removes test accounts through the public Gateway for load testing. |
+| `code/tests/load_test/create_loadtest_users.py` | Creates and reuses test accounts through the isolated Gateway for load testing. |
+| `code/tests/load_test/docker-compose.loadtest.yml` | Isolates the load-test Gateway port, rate limits, and persistent data volumes. |
+| `code/tests/load_test/locustfile.py` | Locust scenarios for exercising the API under load. |
 | `code/shared/catalog.json` | Main card catalog shared by the game services. |
 | `code/shared/catalog-test.json` | Small card catalog fixture for component tests. |
 | `code/shared/catalog-battle-integration.json` | Deterministic catalog fixture used by battle integration tests. |

@@ -21,7 +21,10 @@ def parse_timestamp(value):
     try:
         # Convert the ISO 8601 string into a Python datetime object.
         # The replacement allows timestamps ending in "Z" to be parsed correctly.
-        timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if value.endswith("Z"):
+            value = value[:-1] + "+00:00"
+
+        timestamp = datetime.fromisoformat(value)
 
         # A timezone is mandatory to avoid ambiguous timestamps.
         if timestamp.tzinfo is None or timestamp.utcoffset() is None:
@@ -93,8 +96,11 @@ def record_encounter():
         return error_response("invalid_team", "History requires three distinct catalog cards", 400)
 
     # Validate the encounter result.
-    if not isinstance(result, str) or result not in ("win", "loss") or not isinstance(outcome, str) or not is_clean_text(outcome, max_length=40):
+    if not isinstance(result, str) or result not in ("win", "loss"):
         return error_response("invalid_result", "Result must be win or loss", 400)
+
+    if not isinstance(outcome, str) or not is_clean_text(outcome, max_length=40):
+        return error_response("invalid_outcome", "Invalid encounter outcome", 400)
 
     # Validate the number of turns.
     if not isinstance(turns, int) or isinstance(turns, bool) or not 0 <= turns <= 100_000:
@@ -180,6 +186,9 @@ def record_encounter():
 # Retrieves a player's encounter history using pagination.
 @encounters_bp.get("/players/<player_id>/encounters")
 def get_encounters(player_id):
+    if not is_clean_text(player_id, max_length=128) or not player_id:
+        return error_response("invalid_player", "A valid player identifier is required", 400)
+    
     # Read and validate pagination parameters from the query string.
     try:
         # Reject requests containing multiple values for the same parameter.

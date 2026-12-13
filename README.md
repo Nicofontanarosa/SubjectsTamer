@@ -263,14 +263,14 @@ Do not use the battle fixture for normal gameplay.
 
 ## 📈 Load tests with Locust
 
-Run these commands from `code/`. Generate the application certificates first if needed. This dedicated Compose project runs a separate copy of the Gateway and all backend services; its five named data volumes are distinct and start empty, so the main application databases are not read or modified. The test Gateway publishes only on `127.0.0.1:5001`, with registration and login limits raised to 500 attempts per 60-second window. The ordinary application stack keeps its own Gateway on port 5000 and its normal limits.
+Run these commands from `code/`. Generate the application certificates first if needed. This dedicated Compose project runs a separate copy of the Gateway and all backend services; its five named data volumes are distinct and start empty, so the main application databases are not read or modified. The test Gateway publishes only on `127.0.0.1:5001`, with registration and login limits raised to 500 attempts per 60-second window. The ordinary application stack keeps its own Gateway on port 5000 and its normal limits. Load-test files are in `tests/load_test/`.
 
 Start the isolated stack and wait for every service to become healthy:
 
 ```sh
 export SECRETS_GID="$(id -g)"
 docker compose -p subjectstamer-loadtest \
-  -f docker-compose.yml -f docker-compose.loadtest.yml \
+  -f docker-compose.yml -f tests/load_test/docker-compose.loadtest.yml \
   up -d --build --wait
 ```
 
@@ -283,23 +283,31 @@ python -m pip install --upgrade pip
 python -m pip install locust requests
 ```
 
-Create the fixed pool of 100 accounts through the isolated public Gateway:
+Create the fixed pool of 150 accounts through the isolated public Gateway:
 
 ```sh
-python create_loadtest_users.py
+python tests/load_test/create_loadtest_users.py
 ```
 
-On the first run, the script generates one random password for the 100 test accounts without prompting, then stores it with the account credentials in `.loadtest_users.json` with owner-only permissions; this file is Git-ignored. Keep this file: later runs use it to authenticate and reuse existing accounts instead of registering duplicates. Existing-account progress is printed once per 10 accounts, while each newly created account is reported immediately. Registration uses a 5-second connect timeout and 35-second response timeout. It retries transient network errors, `429` responses (respecting `Retry-After`), and `5xx` responses up to five times with backoff. If a registration response is lost, it checks whether the account was created before retrying.
+On the first run, the script generates one random password for the 150 test accounts without prompting, then stores it with the account credentials in `tests/load_test/.loadtest_users.json` with owner-only permissions; this file is Git-ignored. Keep this file: later runs use it to authenticate and reuse existing accounts instead of registering duplicates. Existing-account progress is printed once per 10 accounts, while each newly created account is reported immediately. Registration uses a 5-second connect timeout and 35-second response timeout. It retries transient network errors, `429` responses (respecting `Retry-After`), and `5xx` responses up to five times with backoff. If a registration response is lost, it checks whether the account was created before retrying.
 
-Run one virtual user per account. Each logs in once, starts one battle, attacks until a win or loss, and checks that the result appears in its encounter history:
+The account pool supports up to 150 virtual users, with one account per user. Each user logs in once, starts one battle, attacks until a win or loss, and checks that the result appears in its encounter history. Choose one of these commands to run with 10, 50, or 100 users:
 
 ```sh
-locust -f locustfile.py --headless \
-  --users 100 --spawn-rate 10 --run-time 5m --stop-timeout 60 \
+locust -f tests/load_test/locustfile.py --headless \
+  --users 10 --spawn-rate 5 --run-time 5m --stop-timeout 60 \
+  --exit-code-on-error 1
+
+locust -f tests/load_test/locustfile.py --headless \
+  --users 50 --spawn-rate 5 --run-time 5m --stop-timeout 60 \
+  --exit-code-on-error 1
+
+locust -f tests/load_test/locustfile.py --headless \
+  --users 100 --spawn-rate 5 --run-time 5m --stop-timeout 60 \
   --exit-code-on-error 1
 ```
 
-Locust targets `https://localhost:5001` and verifies the Gateway using `secrets/ca-bundle.pem`. The 5-minute run time is a safety limit; Locust exits early once all 100 battles reach a terminal state and are present in encounter history. The battle `POST` requests have a 45-second client timeout and are deliberately not retried: after a timeout, retrying an attack could apply the action twice. The test reports an error unless all 100 battles reach a terminal state and are present in encounter history.
+Locust targets `https://localhost:5001` and verifies the Gateway using `secrets/ca-bundle.pem`. The 5-minute run time is a safety limit; Locust exits early once every requested virtual user has either verified its battle or failed. Other active battles are allowed to finish after a failure, but the test still reports an error unless every requested virtual user completes and verifies its battle. The battle `POST` requests have a 45-second client timeout and are deliberately not retried: after a timeout, retrying an attack could apply the action twice. This load test requires a single-process Locust runner; distributed worker mode is not supported.
 
 ### View results in the Locust web UI
 
@@ -307,12 +315,12 @@ Keep the isolated Docker stack running, activate the load-test virtual environme
 
 ```sh
 . .venv-loadtest/bin/activate
-locust -f locustfile.py --web-host 127.0.0.1 --web-port 8089
+locust -f tests/load_test/locustfile.py --web-host 127.0.0.1 --web-port 8089
 ```
 
 Open [http://127.0.0.1:8089](http://127.0.0.1:8089). On the start page, set **Number of users** to `100` and **Spawn rate** to `10`, leave the host at the test Gateway (`https://localhost:5001`), and start the run. The GUI is bound to loopback, so it is not exposed to other machines on the network.
 
-Use **Statistics** to inspect request counts, response times, and failures; **Charts** for live response-time/request-rate graphs; and **Failures** or **Exceptions** for error details. A successful run should show 100 logins, 100 battle starts, 100 encounter-history verifications, a variable number of battle actions, and zero failures. Locust stops the run automatically after all 100 battles finish; the GUI remains available to inspect the final statistics. Use the statistics page's CSV download controls if you want to save the results.
+Use **Statistics** to inspect request counts, response times, and failures; **Charts** for live response-time/request-rate graphs; and **Failures** or **Exceptions** for error details. With the example setting of 100 users, a successful run should show 100 logins, 100 battle starts, 100 encounter-history verifications, a variable number of battle actions, and zero failures. Locust stops the run automatically after every requested virtual user has either verified its battle or failed; the GUI remains available to inspect the final statistics. Use the statistics page's CSV download controls if you want to save the results.
 
 When finished, stop the Locust web server with `Ctrl+C`, then exit the Python virtual environment:
 
@@ -326,7 +334,7 @@ The test data remains in the dedicated load-test volumes and the account file. D
 
 ```sh
 docker compose -p subjectstamer-loadtest \
-  -f docker-compose.yml -f docker-compose.loadtest.yml stop
+  -f docker-compose.yml -f tests/load_test/docker-compose.loadtest.yml stop
 ```
 
 

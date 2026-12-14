@@ -181,57 +181,100 @@ One certificate **per service**. All certificates are in `ca-bundle.pem`
 
 
 -------------
-# Test inventory
+# 🧪 Test execution and verification
 
-The inventories below summarize the Bruno component and end-to-end test cases currently defined in the repository. They follow the suites' numbered order and include setup and stub-verification requests where those are part of the suite. They describe defined tests, not evidence that a particular run passed.
+Run the test commands from a Linux/WSL clone. Commands below assume the current directory is `code/` unless a `cd` command is shown.
 
-| Scope | Detailed inventory |
-|---|---|
-| Authenticator | [Component test inventory](docs/tests/authenticator.md) |
-| Collector | [Component test inventory](docs/tests/collector.md) |
-| Encounter | [Component test inventory](docs/tests/encounter.md) |
-| Game Manager | [Component test inventory](docs/tests/game-manager.md) |
-| Player Manager | [Component test inventory](docs/tests/player-manager.md) |
-| API Gateway | Gateway checks are included in the [integration test inventory](docs/tests/integration.md); there is no separate Gateway component collection. |
-| Integration (all services) | [End-to-end test inventory](docs/tests/integration.md) |
+## Prerequisites and versions
 
-These pages are intended as a maintainable reference: add a case to its inventory when adding it to the corresponding Bruno collection, keeping the collection order.
+The versions used by CI are:
 
-# 🧪 Component tests with Bruno
+| Tool | Required/CI version | Check |
+|---|---|---|
+| Docker Engine + Compose plugin | Docker with Compose | `docker --version && docker compose version` |
+| Node.js | 22 | `node --version` |
+| Bruno CLI | `@usebruno/cli@4.3.0` | `bru --version` |
+| Python | 3.12 for CI security jobs; 3.10+ is needed for Locust | `python3 --version` |
+| OpenSSL | available on the path | `openssl version` |
 
-The Bruno collection in `tests/component_tests/` contains component tests for Authenticator, Collector, Encounter, Player Manager, and Game Manager. Its `components-environment` environment points to the isolated test services on ports 5006–5011; it does not use the application stack in `docker-compose.yml`.
-
-Requirements: Docker with the Compose plugin and the Bruno CLI. If the CLI is not installed, install it once with:
+Install the exact Bruno CLI version used by CI:
 
 ```sh
-npm install --global @usebruno/cli
+npm install --global @usebruno/cli@4.3.0
 ```
 
-From the `code/` directory, start all five test stacks:
+Bruno's Developer Mode is required only for the Authenticator component collection. Locust's `locust` and `requests` package versions are not pinned by this repository.
+
+From a clean clone, generate the local certificates and keys once:
 
 ```sh
-if [ ! -f secrets-test/ca-bundle.pem ]; then ./scripts/make-secrets.sh; fi
+cd code
+./scripts/make-secrets.sh
 export SECRETS_GID="$(id -g)"
-docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml up --build -d --wait &&
-docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml up --build -d --wait &&
-docker compose -p player-manager-tests -f tests/docker_tests/compose.player_manager.yaml up --build -d --wait &&
-docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml up --build -d --wait &&
+```
+
+`make-secrets.sh` creates `secrets/` for the application and `secrets-test/` for isolated components. The certificate CAs are at `secrets/ca-bundle.pem` and `secrets-test/ca-bundle.pem`. Do not commit them or the Fernet/JWT keys. Set `REGENERATE_TLS_CERTS=1` only if certificates must be replaced intentionally.
+
+Verify Docker and certificate setup before testing:
+
+```sh
+docker info
+docker compose version
+test -f secrets/ca-bundle.pem
+test -f secrets-test/ca-bundle.pem
+```
+
+## Test inventories
+
+The inventories list the Bruno cases that are defined, not evidence that a run passed:
+
+| Scope | Inventory |
+|---|---|
+| Authenticator | [Component tests](docs/tests/authenticator.md) |
+| Collector | [Component tests](docs/tests/collector.md) |
+| Encounter | [Component tests](docs/tests/encounter.md) |
+| Game Manager | [Component tests](docs/tests/game-manager.md) |
+| Player Manager | [Component tests](docs/tests/player-manager.md) |
+| API Gateway and all services | [Integration tests](docs/tests/integration.md) |
+
+## 🧩 Component tests
+
+The component suites use isolated Docker services and seeded SQLite volumes. The component environment uses loopback ports `5006`–`5011` and `secrets-test/ca-bundle.pem`; it does not change the application volumes or use the main stack on port `5000`.
+
+Start all five component stacks:
+
+```sh
+export SECRETS_GID="$(id -g)"
+docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml up --build -d --wait
+docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml up --build -d --wait
+docker compose -p player-manager-tests -f tests/docker_tests/compose.player_manager.yaml up --build -d --wait
+docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml up --build -d --wait
 docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml up --build -d --wait
 ```
 
-# DEVELOPER MOD
-mettere guida con foto di uso bruno per test
+Run the suites from `code/tests/component_tests/`.
 
-Then run the full Bruno collection over HTTPS from the collection root:
+For the Bruno desktop app:
+
+1. Select `components-environments`.
+2. Add `secrets-test/ca-bundle.pem` as a trusted CA.
+3. Enable Developer Mode only for the `Authenticator` collection, through the collection's **Shield** menu.
+4. Run `Authenticator`, then the other collections in Safe Mode.
+
+With the Bruno CLI:
 
 ```sh
-cd "tests/component_tests"
-bru run --env components-environments --cacert ../../secrets-test/ca-bundle.pem
+cd tests/component_tests
+bru run Authenticator --env components-environments --cacert ../../secrets-test/ca-bundle.pem --sandbox=developer
+bru run Collector Encounter "Game Manager" "Player Manager" --env components-environments --cacert ../../secrets-test/ca-bundle.pem
 ```
 
-The same collection can be opened in the Bruno desktop app; select the `components-environments` environment, add `secrets-test/ca-bundle.pem` as a trusted CA in Bruno's settings, and run the collection. After testing, stop the stacks and remove their isolated test databases (the seed containers will recreate them next time):
+Success means every Bruno request exits with zero failed assertions and the CLI prints no failed requests. Component data is isolated and seeded by the stacks.
+
+Stop the component stacks and reset their databases:
 
 ```sh
+cd ../..
 export SECRETS_GID="$(id -g)"
 docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml down -v
 docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml down -v
@@ -240,26 +283,42 @@ docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.
 docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml down -v
 ```
 
-# 🧩 Deterministic integration battle test
+After the next `up`, the seed containers recreate fresh test data.
 
-The Bruno integration test for a boss victory uses the real Game Manager, Collector, Encounter, and application databases. To make the victory repeatable, only the Game Manager loads a test catalog containing one low-stat boss; Collector and Encounter continue using the normal catalog and databases.
+## 🔗 Integration tests
 
-For Bruno Desktop, open the `tests/integration_tests` collection and select the `integration-environment` environment. Its service URLs go through the local gateway at `https://localhost:5000`, whose certificate is signed by the project-local development CA. Since the certificates are generated locally and are not included in the repository, first generate them as described in Quickstart. Then, in Bruno, open **Preferences → General**, enable **Use Custom CA Certificate**, and select `secrets/ca-bundle.pem`. Do not select `secrets-test/ca-bundle.pem`; that bundle is for the isolated component-test services. See Bruno's [custom CA certificate instructions](https://docs.usebruno.com/auth/add-and-manage-certs).
+The integration suite runs against the complete application through the Gateway at `https://localhost:5000`. The suite creates, updates, and deletes its own player data and should be run against a clean application database.
 
-After starting the normal application stack, enable this fixture before running the Bruno `Integration/04_Battle` folder. The override must remain active through `Integration/05_Cross-service_Verification` and `Integration/06_Cleanup`; those assertions depend on the deterministic `english-qualification` boss. If Test 20 returns a different boss, stop the run and activate the override rather than changing the assertions.
+Start the application with the deterministic battle fixture:
 
 ```sh
 export SECRETS_GID="$(id -g)"
-docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml up -d --build --force-recreate game-manager
+docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml up --build -d --wait
+curl --fail --cacert secrets/ca-bundle.pem https://localhost:5000/health
 ```
 
- Run the integration folders in order so Bruno's runtime variables are available. After the integration run and cleanup, restore the normal Game Manager catalog:
+The override is applied to Game Manager and makes the boss victory repeatable. It must remain active through the `04_Battle`, `05_Cross-service_Verification`, and `06_Cleanup` folders.
+
+For Bruno desktop, open `tests/integration_tests`, select `integration-environments`, and configure `secrets/ca-bundle.pem` as the custom CA. Run the folders in numerical order. Use `secrets/ca-bundle.pem`, not the component-test CA.
+
+Run the complete collection with the CLI:
 
 ```sh
-docker compose -f docker-compose.yml up -d --build --force-recreate game-manager
+cd tests/integration_tests
+bru run Integration --env integration-environments --cacert ../../secrets/ca-bundle.pem -r
 ```
 
-Do not use the battle fixture for normal gameplay.
+Success means all folders complete, Bruno reports zero failed assertions, and the cleanup folder removes the test player and battle state. If a run fails before cleanup, stop and reset the application volumes before retrying.
+
+Restore normal gameplay and stop the integration stack:
+
+```sh
+cd ../..
+docker compose -f docker-compose.yml up -d --build --force-recreate game-manager
+docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml down -v
+```
+
+Do not use the deterministic catalog for normal gameplay. `down -v` deletes application player, collection, encounter, and battle data.
 
 ## 📈 Load tests with Locust
 
@@ -337,6 +396,70 @@ docker compose -p subjectstamer-loadtest \
   -f docker-compose.yml -f tests/load_test/docker-compose.loadtest.yml stop
 ```
 
+To remove load-test data and start with a clean pool:
+
+```sh
+docker compose -p subjectstamer-loadtest \
+  -f docker-compose.yml -f tests/load_test/docker-compose.loadtest.yml down -v
+rm -f tests/load_test/.loadtest_users.json
+```
+
+This deletes the five dedicated load-test volumes and the saved account credentials. The next run must create the account pool again. It does not delete the normal application volumes.
+
+## Other checks and CI
+
+Two GitHub Actions workflows are provided:
+
+| Workflow | Trigger | Checks |
+|---|---|---|
+| `.github/workflows/ci.yml` | push and pull request | Component and integration Bruno suites with Node.js 22 and Bruno CLI 4.3.0 |
+| `.github/workflows/Security_CI.yml` | push to `main` and pull request to `main` | Python 3.12 static/dependency/secret checks and Docker image/configuration scans |
+
+Run the CI workflows by pushing a branch and opening a pull request, or trigger the GitHub Actions page for `workflow_dispatch` only if the workflow has that event configured. A passing CI run requires zero failed Bruno cases and zero findings that the workflows configure as blocking.
+
+For local security checks, use a Python 3.12 environment:
+
+```sh
+python3 -m pip install bandit pip-audit
+bandit -r code/collector code/encounter code/game_manager \
+  code/player_manager code/gateway code/authenticator code/common \
+  --severity-level high
+
+for f in code/collector/requirements.txt code/encounter/requirements.txt \
+  code/game_manager/requirements.txt code/player_manager/requirements.txt \
+  code/gateway/requirements.txt code/authenticator/requirements.txt; do
+  pip-audit -r "$f"
+done
+```
+
+Bandit should report no findings at or above the `HIGH` severity threshold configured in CI. `pip-audit` should find no vulnerable dependencies in the audited requirement sets.
+
+To reproduce the Trivy checks, install the [Trivy CLI](https://trivy.dev/) and run:
+
+```sh
+trivy fs --scanners vuln,misconfig,secret --severity CRITICAL \
+  --exit-code 1 --ignorefile .trivyignore .
+
+for service in collector encounter game_manager player_manager gateway authenticator frontend; do
+  docker build -t "ci-$service" -f "./code/$service/Dockerfile" ./code
+  trivy config --severity CRITICAL --exit-code 1 \
+    --ignorefile .trivyignore "./code/$service/Dockerfile"
+  trivy image --severity CRITICAL --ignore-unfixed \
+    --exit-code 1 --ignorefile .trivyignore "ci-$service"
+done
+```
+
+These commands require no critical Trivy vulnerability, misconfiguration, or secret finding.
+
+## Recovery and reset
+
+- Component tests: `down -v` recreates fresh seeded databases on the next start.
+- Integration tests: `down -v` deletes normal application data. Use it only when that data is disposable.
+- Load tests: `stop` preserves the dedicated volumes and account file; `down -v` plus `rm -f tests/load_test/.loadtest_users.json` fully resets them.
+- To stop and preserve normal application data: `docker compose down`.
+- To delete normal application data: `docker compose down --volumes`.
+- If a certificate or key is changed, regenerate it as described above and restart containers with `--force-recreate`; approve both the gateway and frontend certificates again in the browser.
+- If a container remains unhealthy, inspect logs with `docker compose logs <service>` and verify that `SECRETS_GID` equals `id -g`.
 
 ## Point 2 — Data in use
 

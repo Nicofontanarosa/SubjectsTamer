@@ -6,6 +6,7 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && chown -R appuser:appuser /app
 COPY common /app/common
 COPY gateway/app.py /app/app.py
+COPY gateway/component /app/component
 USER 10001:10001
 EXPOSE 5005
 CMD ["gunicorn", "--bind", "0.0.0.0:5005", "--workers", "2", "--timeout", "65", "--certfile=/run/secrets/cert", "--keyfile=/run/secrets/key", "app:app"]

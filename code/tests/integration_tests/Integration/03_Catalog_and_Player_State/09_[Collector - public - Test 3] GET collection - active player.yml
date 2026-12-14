@@ -1,0 +1,43 @@
+info:
+  name: "09_[Collector - public - Test 3] GET collection - active player"
+  type: http
+  seq: 9
+http:
+  method: GET
+  url: "{{collectorUrl}}/players/{{activePlayerId}}/collection"
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("starterMonsterId1", res.body.monsters[0].id);
+        bru.setVar("starterMonsterId2", res.body.monsters[1].id);
+        bru.setVar("starterMonsterId3", res.body.monsters[2].id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+      description: Collection retrieved
+    - expression: res.body.monsters
+      operator: length
+      value: "3"
+      description: Three starter cards
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.team.length
+      operator: eq
+      value: "3"
+    - expression: res.body.progress.owned
+      operator: eq
+      value: "3"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

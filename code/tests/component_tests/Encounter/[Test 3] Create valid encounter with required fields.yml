@@ -1,0 +1,62 @@
+info:
+  name: "[Test 3] Create valid encounter with required fields"
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{encounterUrl}}/internal/encounters"
+  body:
+    type: json
+    data: |-
+      {
+        "battleId": "encounter-valid-01",
+        "playerId": "{{test-player-Id}}",
+        "bossId": "computer-science-foundations",
+        "teamUsed": ["linear-algebra", "computer-science-lab-ii", "operations-research"],
+        "result": "win",
+        "outcome": "victory",
+        "turns": 5,
+        "startedAt": "2026-11-17T09:55:00Z",
+        "timestamp": "2026-11-17T10:00:00Z"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.duplicate
+      operator: eq
+      value: "false"
+    - expression: res.body.encounter.battleId
+      operator: eq
+      value: encounter-valid-01
+    - expression: res.body.encounter.result
+      operator: eq
+      value: win
+    - expression: res.body.encounter.outcome
+      operator: eq
+      value: victory
+    - expression: res.body.encounter.turns
+      operator: eq
+      value: "5"
+    - expression: res.body.encounter.startedAt
+      operator: eq
+      value: "2026-11-17T09:55:00Z"
+    - expression: res.body.encounter.completedAt
+      operator: eq
+      value: "2026-11-17T10:00:00Z"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

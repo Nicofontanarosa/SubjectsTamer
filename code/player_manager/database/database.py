@@ -4,6 +4,14 @@ import os
 import sqlite3
 from pathlib import Path
 
+from common.secure_data import (
+    DataProtectionError,
+    decrypt_text,
+    encrypt_text,
+    lookup_digest,
+    validate_data_key,
+)
+
 
 class Database:
     # riportiamo le eccezioni originali di sqlite, usate dalle componenti.
@@ -22,6 +30,7 @@ class Database:
         self.connection = sqlite3.connect(path, timeout=10)
         self.connection.row_factory = sqlite3.Row  # permette row["player_id"] invece di row[1].
         self.connection.execute("PRAGMA foreign_keys = ON")
+        self.connection.execute("PRAGMA secure_delete = ON")
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
@@ -69,19 +78,70 @@ class Database:
 
     @staticmethod
     def initialize_database():
-        # viene chiamata all'avvio del servizio: crea la tabella se non esiste.
         with Database() as db:
-            # WAL permette ai lettori di continuare mentre un'altra connessione scrive.
-            # sqlite consente comunque un solo writer alla volta.
-            db.execute("PRAGMA journal_mode = WAL")
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS players (
-                    player_id TEXT PRIMARY KEY,
-                    nickname TEXT NOT NULL UNIQUE,
-                    avatar TEXT NOT NULL,
-                    bio TEXT NOT NULL,
-                    created_at TEXT NOT NULL
-                )
-            """)
-            if any(row["name"] in ("email", "password_hash") for row in db.fetch_all("PRAGMA table_info(players)")):
-                raise RuntimeError("Legacy database: run the offline credential migration before starting")
+            db.connection.execute("PRAGMA journal_mode = WAL")
+            try:
+                validate_data_key()
+                db.connection.execute("BEGIN IMMEDIATE")
+                db.connection.execute("""
+                    CREATE TABLE IF NOT EXISTS players (
+                        player_id TEXT PRIMARY KEY,
+                        nickname TEXT NOT NULL,
+                        nickname_lookup TEXT NOT NULL UNIQUE,
+                        avatar TEXT NOT NULL,
+                        bio TEXT NOT NULL,
+                        created_at TEXT NOT NULL
+                    )
+                """)
+                db.connection.commit()
+            except DataProtectionError as exc:
+                db.connection.rollback()
+                raise RuntimeError(
+                    "Player data key is unavailable or stored profile data cannot be decrypted"
+                ) from exc
+
+    def fetch_player(self, player_id):
+        row = self.fetch_one("SELECT * FROM players WHERE player_id = ?", (player_id,))
+        if row is None:
+            return None
+        player = dict(row)
+        try:
+            for field in ("nickname", "avatar", "bio"):
+                player[field] = decrypt_text(player[field])
+        except DataProtectionError as exc:
+            raise self.Error("Stored player data could not be decrypted") from exc
+        player.pop("nickname_lookup", None)
+        return player
+
+    def insert_player(self, player_id, nickname, avatar, bio, created_at):
+        try:
+            return self.execute("""
+                INSERT INTO players
+                (player_id, nickname, nickname_lookup, avatar, bio, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (
+                player_id,
+                encrypt_text(nickname),
+                lookup_digest("nickname", nickname),
+                encrypt_text(avatar),
+                encrypt_text(bio),
+                created_at,
+            ))
+        except DataProtectionError as exc:
+            raise self.Error("Player data could not be encrypted") from exc
+
+    def update_player(self, player_id, nickname, avatar, bio):
+        try:
+            return self.execute("""
+                UPDATE players
+                SET nickname = ?, nickname_lookup = ?, avatar = ?, bio = ?
+                WHERE player_id = ?
+            """, (
+                encrypt_text(nickname),
+                lookup_digest("nickname", nickname),
+                encrypt_text(avatar),
+                encrypt_text(bio),
+                player_id,
+            ))
+        except DataProtectionError as exc:
+            raise self.Error("Player data could not be encrypted") from exc

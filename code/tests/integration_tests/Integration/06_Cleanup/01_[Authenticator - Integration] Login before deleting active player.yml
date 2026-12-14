@@ -1,0 +1,43 @@
+info:
+  name: 01_[Authenticator - Integration] Login before deleting active player
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{authenticatorUrl}}/auth/login"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{player-test-email}}",
+        "password": "{{player-test-password}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 200 && bru.getVar("activePlayerCreatedByRun") === "true") {
+          if (!bru.getVar("activePlayerId")) {
+            bru.setVar("activePlayerId", res.body.player.playerId);
+          }
+          if (res.body.player.playerId === bru.getVar("activePlayerId")) {
+            bru.setVar("integration-access-token", res.body.access_token);
+          }
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.player.playerId
+      operator: eq
+      value: "{{activePlayerId}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

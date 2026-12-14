@@ -1,0 +1,25 @@
+info:
+  name: 14_[Player Manager - Integration] Delete unexpected duplicate-nickname registration
+  type: http
+  seq: 14
+
+http:
+  method: DELETE
+  url: "{{playerManagerUrl}}/players/{{duplicateNicknamePlayerId}}"
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{duplicate-nickname-access-token}}
+
+runtime:
+  assertions:
+    - expression: res.status === 204 || res.status === 404
+      operator: eq
+      value: true
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

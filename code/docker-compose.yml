@@ -57,6 +57,7 @@ services:
       dockerfile: player_manager/Dockerfile
     environment:
       DATA_DIR: /data
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_key
       AUTHENTICATOR_URL: https://authenticator:5005
       COLLECTOR_URL: https://collector:5005
       ENCOUNTER_URL: https://encounter:5005
@@ -75,6 +76,8 @@ services:
     - svc_player_manager_collector
     - svc_player_manager_encounter
     - svc_player_manager_game_manager
+    - source: player_data_key
+      target: data_key
     volumes:
     - player-data:/data
     depends_on:
@@ -163,6 +166,7 @@ services:
       dockerfile: authenticator/Dockerfile
     environment:
       AUTH_DATA_DIR: /data
+      DATA_ENCRYPTION_KEY_FILE: /run/secrets/data_key
       CA_BUNDLE: /run/secrets/ca
     group_add:
     - ${SECRETS_GID:?Set SECRETS_GID to the GID that owns the generated TLS keys}
@@ -179,6 +183,8 @@ services:
     - svc_collector_authenticator
     - svc_encounter_authenticator
     - svc_game_manager_authenticator
+    - source: auth_data_key
+      target: data_key
     volumes:
     - auth-data:/data
     healthcheck: *id001
@@ -213,6 +219,10 @@ secrets:
     file: ./secrets/jwt_private.pem
   jwt_public:
     file: ./secrets/jwt_public.pem
+  auth_data_key:
+    file: ./secrets/auth_data_key
+  player_data_key:
+    file: ./secrets/player_data_key
   svc_gateway_authenticator:
     file: ./secrets/svc_gateway_authenticator
   svc_gateway_player_manager:

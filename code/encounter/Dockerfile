@@ -9,6 +9,7 @@ COPY common /app/common
 COPY shared/catalog.json /app/shared/catalog.json
 COPY shared/assets /app/shared/assets
 COPY encounter/app.py /app/app.py
+COPY encounter/routes /app/routes
 USER 10001:10001
 EXPOSE 5005
 CMD ["gunicorn", "--bind", "0.0.0.0:5005", "--workers", "2", "--certfile=/run/secrets/cert", "--keyfile=/run/secrets/key", "app:app"]

@@ -4,7 +4,7 @@
     "name": "English Language Qualification",
     "cfu": 3,
     "department": "Computer Science",
-    "image": "informatica/IdoneitaLinguaInglese.jpg",
+    "image": "computer-science/english-language-qualification.jpg",
     "rarity": "Common",
     "stats": {
       "hp": 1,

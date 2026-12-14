@@ -1,0 +1,44 @@
+info:
+  name: "15_[Game Manager - Test 18] POST actions - abandon battle"
+  type: http
+  seq: 15
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmResumeBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "abandon",
+        "playerId": "{{activePlayerId}}"
+      }
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: "lost"
+    - expression: res.body.result
+      operator: eq
+      value: "loss"
+    - expression: res.body.outcome
+      operator: eq
+      value: "abandoned"
+    - expression: res.body.finalized
+      operator: eq
+      value: true
+    - expression: res.body.activeTurn
+      operator: eq
+      value: "complete"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

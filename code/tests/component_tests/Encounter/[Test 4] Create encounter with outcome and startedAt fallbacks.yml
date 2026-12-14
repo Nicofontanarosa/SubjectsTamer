@@ -1,0 +1,60 @@
+info:
+  name: "[Test 4] Create encounter with outcome and startedAt fallbacks"
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{encounterUrl}}/internal/encounters"
+  body:
+    type: json
+    data: |-
+      {
+        "battleId": "encounter-fallback-02",
+        "playerId": "{{test-player-Id}}",
+        "bossId": "computer-science-foundations",
+        "teamUsed": ["linear-algebra", "computer-science-lab-ii", "operations-research"],
+        "result": "loss",
+        "turns": 3,
+        "timestamp": "2026-11-17T11:00:00Z"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.duplicate
+      operator: eq
+      value: "false"
+    - expression: res.body.encounter.battleId
+      operator: eq
+      value: encounter-fallback-02
+    - expression: res.body.encounter.result
+      operator: eq
+      value: loss
+    - expression: res.body.encounter.outcome
+      operator: eq
+      value: loss
+    - expression: res.body.encounter.turns
+      operator: eq
+      value: "3"
+    - expression: res.body.encounter.startedAt
+      operator: eq
+      value: "2026-11-17T11:00:00Z"
+    - expression: res.body.encounter.completedAt
+      operator: eq
+      value: "2026-11-17T11:00:00Z"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

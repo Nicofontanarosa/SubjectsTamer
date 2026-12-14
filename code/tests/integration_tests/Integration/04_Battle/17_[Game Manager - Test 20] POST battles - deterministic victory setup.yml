@@ -1,0 +1,43 @@
+info:
+  name: "17_[Game Manager - Test 20] POST battles - deterministic victory setup"
+  type: http
+  seq: 17
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "{{activePlayerId}}"
+      }
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("gmWinBattleId", res.body.battleId);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.status
+      operator: eq
+      value: "in_progress"
+    - expression: res.body.playerId
+      operator: eq
+      value: "{{activePlayerId}}"
+    - expression: res.body.team.length
+      operator: eq
+      value: "3"
+    - expression: res.body.boss.id
+      operator: eq
+      value: "{{battle-boss-id}}"
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

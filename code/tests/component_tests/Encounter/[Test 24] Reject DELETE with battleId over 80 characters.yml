@@ -1,0 +1,30 @@
+info:
+  name: "[Test 24] Reject DELETE with battleId over 80 characters"
+  type: http
+  seq: 24
+
+http:
+  method: DELETE
+  url: "{{encounterUrl}}/internal/players/{{test-player-Id}}/encounters/123456789012345678901234567890123456789012345678901234567890123456789012345678901"
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_battle
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

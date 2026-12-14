@@ -6,6 +6,7 @@ import click
 
 from flask import Flask, jsonify, request
 from common.service_auth import protect
+from common.secure import harden
 
 # gunicorn carica app.py come modulo singolo; negli import da package usiamo i percorsi relativi.
 if __package__:
@@ -25,6 +26,7 @@ else:
 
 
 app = Flask(__name__)
+harden(app)
 protect(app, "player_manager")
 app.logger.setLevel(logging.INFO)
 

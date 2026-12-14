@@ -2,40 +2,17 @@
 
 import hmac
 import os
-import re
 from pathlib import Path
 
 import requests
 from flask import jsonify, request
 
-# soltanto i chiamanti elencati possono accedere ai percorsi associati.
-# il Gateway non inoltra gli header di servizio ricevuti dal frontend.
-POLICY = {
-    "authenticator": {
-        "gateway": r"/(?:internal/credentials|auth/(?:login|logout)|token|introspect)",
-        "player_manager": r"/(?:introspect|internal/credentials/[^/]+(?:/(?:activate|begin-deletion|begin-rollback))?)",
-        "collector": r"/introspect",
-        "encounter": r"/introspect",
-        "game_manager": r"/introspect",
-    },
-    "player_manager": {
-        "gateway": r"/(?:players/[^/]+|tutorial|internal/(?:registration|players/[^/]+))",
-    },
-    "collector": {
-        "gateway": r"/(?:monsters(?:/[^/]+/image)?|players/[^/]+/(?:collection|team))",
-        "player_manager": r"/internal/players/[^/]+/collection(?:/initialize)?",
-        "game_manager": r"/internal/players/[^/]+/(?:team|collection/monsters(?:/[^/]+)?)",
-    },
-    "encounter": {
-        "gateway": r"/players/[^/]+/encounters",
-        "player_manager": r"/internal/players/[^/]+/encounters",
-        "game_manager": r"/internal/(?:encounters|players/[^/]+/encounters/[^/]+)",
-    },
-    "game_manager": {
-        "gateway": r"/battles(?:/[^/]+/actions)?",
-        "player_manager": r"/internal/players/[^/]+/battles",
-    },
-}
+from .authorization_policy import (
+    SERVICE_POLICY,
+    has_player_role,
+    owns_resource,
+    service_access_allowed,
+)
 
 
 def _secret(caller, target):
@@ -64,18 +41,15 @@ def protect(app, target):
         if request.path == "/health" and request.method == "GET":
             return None
         caller = request.headers.get("X-Service-Caller", "")
-        pattern = POLICY[target].get(caller)
+        rule = SERVICE_POLICY[target].get(caller)
         is_test = caller == "test" and os.getenv("SERVICE_AUTH_TEST_MODE") == "1"
-        if not pattern and not is_test:
+        if not rule and not is_test:
             return jsonify(error="unauthorized", message="Service authentication required"), 401
         expected = _secret(caller, target)
         supplied = request.headers.get("X-Service-Token", "")
         if not expected or not hmac.compare_digest(supplied.encode(), expected.encode()):
             return jsonify(error="unauthorized", message="Service authentication required"), 401
-        if not is_test and (
-            not re.fullmatch(pattern, request.path)
-            or not allowed_method(target, caller, request.path, request.method)
-        ):
+        if not is_test and not service_access_allowed(rule, request.path, request.method):
             return jsonify(error="forbidden", message="Service access denied"), 403
         # Le richieste pubbliche devono essere autorizzate anche vicino ai dati.
         # Le chiamate di servizio interne hanno una policy distinta e non usano il JWT.
@@ -107,45 +81,10 @@ def authorize_user(target):
             raise ValueError()
     except (requests.RequestException, ValueError):
         return jsonify(error="auth_unavailable", message="Session verification unavailable"), 503
-    match = re.fullmatch(r"/(?:internal/)?players/([^/]+)(?:/(?:collection|team|encounters))?", request.path)
-    if "player" not in roles or (match and match.group(1) != pid):
+    if not has_player_role(roles) or not owns_resource(
+        request.path, request.method, pid,
+        query_ids=lambda: request.args.getlist("playerId"),
+        json_body=lambda: request.get_json(silent=True),
+    ):
         return jsonify(error="forbidden", message="Access denied"), 403
-    if target == "collector" and request.path == "/monsters":
-        ids = request.args.getlist("playerId")
-        if ids and ids != [pid]:
-            return jsonify(error="forbidden", message="Access denied"), 403
-    if target == "game_manager":
-        body = request.get_json(silent=True)
-        if isinstance(body, dict) and isinstance(body.get("playerId"), str) and body["playerId"] and body["playerId"] != pid:
-            return jsonify(error="forbidden", message="Access denied"), 403
     return None
-
-
-def allowed_method(target, caller, path, method):
-    if target == "authenticator":
-        if path == "/introspect":
-            return method == "POST"
-        if caller == "gateway":
-            return method == "POST"
-        if caller == "player_manager":
-            if path.endswith(("/activate", "/begin-deletion", "/begin-rollback")):
-                return method == "POST"
-            return method in ("GET", "DELETE")
-        return False
-    if caller == "gateway":
-        if target == "player_manager":
-            if path == "/internal/registration":
-                return method == "POST"
-            if path.startswith("/internal/players/"):
-                return method == "DELETE"
-            return method in ("GET", "PUT") if path.startswith("/players/") else method == "GET"
-        if target == "collector":
-            return method == ("PUT" if path.endswith("/team") else "GET")
-        return method == ("POST" if target == "game_manager" else "GET")
-    if caller == "player_manager":
-        return method == ("POST" if path.endswith("/initialize") else "DELETE")
-    if caller == "game_manager":
-        if path.endswith("/team"):
-            return method == "GET"
-        return method == ("POST" if path.endswith("/monsters") or path == "/internal/encounters" else "DELETE")
-    return False

@@ -1,0 +1,25 @@
+info:
+  name: 06_[API Gateway - Integration] Hardening rejects too many query parameters
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{gatewayUrl}}/health?p01=1&p02=1&p03=1&p04=1&p05=1&p06=1&p07=1&p08=1&p09=1&p10=1&p11=1&p12=1&p13=1&p14=1&p15=1&p16=1&p17=1&p18=1&p19=1&p20=1&p21=1&p22=1&p23=1&p24=1&p25=1&p26=1&p27=1&p28=1&p29=1&p30=1&p31=1&p32=1&p33=1&p34=1&p35=1&p36=1&p37=1&p38=1&p39=1&p40=1&p41=1&p42=1&p43=1&p44=1&p45=1&p46=1&p47=1&p48=1&p49=1&p50=1&p51=1&p52=1&p53=1&p54=1&p55=1&p56=1&p57=1&p58=1&p59=1&p60=1&p61=1&p62=1&p63=1&p64=1&p65=1"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: too_many_query_parameters
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

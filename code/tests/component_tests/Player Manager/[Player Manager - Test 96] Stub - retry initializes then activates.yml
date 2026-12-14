@@ -1,0 +1,46 @@
+info:
+  name: '[Player Manager - Test 96] Stub - retry initializes then activates'
+  type: http
+  seq: 96
+http:
+  method: GET
+  url: '{{playerStubUrl}}/__calls'
+  auth: inherit
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.initializeCount
+    operator: eq
+    value: '2'
+  - expression: res.body.identityCalls.length
+    operator: eq
+    value: '1'
+  - expression: res.body.events.length
+    operator: eq
+    value: '3'
+  - expression: res.body.events[1].operation
+    operator: eq
+    value: initialize
+  - expression: res.body.events[1].playerId
+    operator: eq
+    value: test-registration-timeout
+  - expression: res.body.events[1].status
+    operator: eq
+    value: '201'
+  - expression: res.body.events[2].operation
+    operator: eq
+    value: activate
+  - expression: res.body.events[2].playerId
+    operator: eq
+    value: test-registration-timeout
+  - expression: res.body.events[2].status
+    operator: eq
+    value: '204'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

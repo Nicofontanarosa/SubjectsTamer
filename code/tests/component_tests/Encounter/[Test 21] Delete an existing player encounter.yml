@@ -1,0 +1,27 @@
+info:
+  name: "[Test 21] Delete an existing player encounter"
+  type: http
+  seq: 21
+
+http:
+  method: DELETE
+  url: "{{encounterUrl}}/internal/players/{{test-player-Id}}/encounters/encounter-valid-01"
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

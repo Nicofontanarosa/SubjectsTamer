@@ -1,0 +1,25 @@
+info:
+  name: 12_[Authenticator - Test 7] Logout - revoke server session
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{authenticatorUrl}}/auth/logout"
+  headers:
+    - name: Authorization
+      value: Bearer {{logout-access-token}}
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

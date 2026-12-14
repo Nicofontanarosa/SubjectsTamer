@@ -1,0 +1,73 @@
+info:
+  name: '[Player Manager - Test 107] Stub - retry removes identity after all cleanup'
+  type: http
+  seq: 107
+http:
+  method: GET
+  url: '{{playerStubUrl}}/__calls'
+  auth: inherit
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.count
+    operator: eq
+    value: '3'
+  - expression: res.body.identityCalls.length
+    operator: eq
+    value: '2'
+  - expression: res.body.events.length
+    operator: eq
+    value: '5'
+  - expression: res.body.events[0].operation
+    operator: eq
+    value: begin-deletion
+  - expression: res.body.events[0].playerId
+    operator: eq
+    value: test-registration-timeout
+  - expression: res.body.events[0].status
+    operator: eq
+    value: '204'
+  - expression: res.body.events[1].operation
+    operator: eq
+    value: game_manager_delete
+  - expression: res.body.events[1].playerId
+    operator: eq
+    value: test-registration-timeout
+  - expression: res.body.events[1].status
+    operator: eq
+    value: '204'
+  - expression: res.body.events[2].operation
+    operator: eq
+    value: encounter_delete
+  - expression: res.body.events[2].playerId
+    operator: eq
+    value: test-registration-timeout
+  - expression: res.body.events[2].status
+    operator: eq
+    value: '204'
+  - expression: res.body.events[3].operation
+    operator: eq
+    value: collector_delete
+  - expression: res.body.events[3].playerId
+    operator: eq
+    value: test-registration-timeout
+  - expression: res.body.events[3].status
+    operator: eq
+    value: '204'
+  - expression: res.body.events[4].operation
+    operator: eq
+    value: remove_identity
+  - expression: res.body.events[4].playerId
+    operator: eq
+    value: test-registration-timeout
+  - expression: res.body.events[4].status
+    operator: eq
+    value: '204'
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

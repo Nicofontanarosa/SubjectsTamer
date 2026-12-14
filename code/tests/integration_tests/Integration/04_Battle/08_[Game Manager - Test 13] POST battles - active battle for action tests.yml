@@ -1,0 +1,34 @@
+info:
+  name: "08_[Game Manager - Test 13] POST battles - active battle for action tests"
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles"
+  body:
+    type: json
+    data: |-
+      {
+        "playerId": "{{activePlayerId}}"
+      }
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.battleId
+      operator: eq
+      value: "{{gmResumeBattleId}}"
+    - expression: res.body.status
+      operator: eq
+      value: "in_progress"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

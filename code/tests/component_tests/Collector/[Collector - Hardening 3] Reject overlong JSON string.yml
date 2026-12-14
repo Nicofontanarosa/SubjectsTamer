@@ -1,0 +1,37 @@
+info:
+  name: "[Collector - Hardening 3] Reject overlong JSON string"
+  type: http
+  seq: 33
+http:
+  method: PUT
+  url: "{{collectorUrl}}/players/{{test-player-Id}}/team"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+  body:
+    type: text
+    data: |-
+      {"monsterIds":["{{hardeningLongText}}","missing-two","missing-three"]}
+  auth: inherit
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("hardeningLongText", "a".repeat(1001));
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+    - expression: res.body.error
+      operator: eq
+      value: invalid_team
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

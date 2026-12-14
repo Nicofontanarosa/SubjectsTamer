@@ -1,0 +1,28 @@
+info:
+  name: "13_[Encounter - Integration] GET encounters denies other owner"
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: "{{encounterUrl}}/players/{{test-player-Id-err}}/encounters"
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"
+    - expression: res.body.error
+      operator: eq
+      value: forbidden
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

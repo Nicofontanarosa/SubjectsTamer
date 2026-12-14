@@ -1,0 +1,33 @@
+info:
+  name: '[Player Manager - Test 89] Register - Collector timeout'
+  type: http
+  seq: 89
+http:
+  method: POST
+  url: '{{playerManagerUrl}}/internal/registration'
+  auth: inherit
+  body:
+    type: json
+    data: "{\n  \"playerId\": \"test-registration-timeout\",\n  \"nickname\": \"TimeoutPlayer\"\n}"
+  headers:
+  - name: X-Service-Caller
+    value: test
+  - name: X-Service-Token
+    value: component-test-only
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '502'
+  - expression: res.body.error
+    operator: eq
+    value: service_unavailable
+  - expression: res.body.message
+    operator: eq
+    value: The collection service is unavailable
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

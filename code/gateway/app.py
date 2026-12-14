@@ -8,12 +8,13 @@ from contextlib import closing
 
 import requests
 from flask import Flask, Response, jsonify, make_response, request, g
-from werkzeug.exceptions import RequestEntityTooLarge
 
+from common.authorization_policy import has_player_role, owns_resource
 from common.service_auth import headers as service_headers
+from common.secure import harden
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 16384
+harden(app)
 # Local SQLite counters are shared by both Gunicorn workers, not stored per process.
 RATE_LIMIT_DB = os.getenv("RATE_LIMIT_DB", "/tmp/gateway-rate-limit.sqlite")
 RATE_WINDOW = 60
@@ -40,11 +41,6 @@ CORS_ORIGINS = {
 # Returns a JSON error response with the specified code, message, and status.
 def json_error(code, message, status):
     return jsonify({"error": code, "message": message}), status
-
-@app.errorhandler(RequestEntityTooLarge)
-def handle_large_request(error):
-    return json_error("request_too_large", "Request body is too large", 413)
-
 
 def consume_attempt(client, operation, limit):
     # Use the actual peer address, not client-controlled X-Forwarded-For.
@@ -171,23 +167,17 @@ def authenticate_request():
     roles = info.get("roles")
     if not isinstance(pid, str) or not pid or not isinstance(roles, list):
         return json_error("auth_unavailable", "Session verification unavailable", 503)
-    if "player" not in roles:
+    if not has_player_role(roles):
         return json_error("forbidden", "Access denied", 403)
     g.player_id = pid
     g.player_email = info.get("email")
-    # The route, query parameter and battle JSON must identify the authenticated player.
-    match = re.fullmatch(r"players/([^/]+)(?:/(?:collection|team|encounters))?", path)
-    if match and match.group(1) != pid:
+    # Apply the same ownership policy as the receiving microservice.
+    if not owns_resource(
+        "/" + path, method, pid,
+        query_ids=lambda: request.args.getlist("playerId"),
+        json_body=lambda: request.get_json(silent=True),
+    ):
         return json_error("forbidden", "Access denied", 403)
-    if path == "monsters":
-        ids = request.args.getlist("playerId")
-        if ids and (len(ids) != 1 or ids[0] != pid):
-            return json_error("forbidden", "Access denied", 403)
-    if method == "POST" and (path == "battles" or re.fullmatch(r"battles/[^/]+/actions", path)):
-        data = request.get_json(silent=True)
-        # Let the game manager retain its normal 400 validation for malformed/missing IDs.
-        if isinstance(data, dict) and isinstance(data.get("playerId"), str) and data["playerId"] and data["playerId"] != pid:
-            return json_error("forbidden", "Access denied", 403)
     return None
 
 
@@ -209,6 +199,8 @@ def account_response(response):
 def account_entry(path):
     # Il gateway separa i dati di accesso dal profilo; la saga applicativa è nel Player Manager.
     if path == "token" and request.mimetype == "application/x-www-form-urlencoded":
+        if any(len(request.form.getlist(key)) != 1 for key in request.form):
+            return json_error("invalid_request", "Duplicate form fields are not allowed", 400)
         body = request.form.to_dict()
     else:
         body = request.get_json(silent=True)

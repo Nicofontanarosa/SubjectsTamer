@@ -5,3 +5,6 @@ __pycache__/
 *.sqlite*
 .env.local
 .env
+.loadtest_users.json
+.loadtest_users.json.tmp
+.venv-loadtest/

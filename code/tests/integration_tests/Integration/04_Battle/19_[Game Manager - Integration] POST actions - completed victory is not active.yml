@@ -1,0 +1,33 @@
+info:
+  name: "19_[Game Manager - Integration] POST actions - completed victory is not active"
+  type: http
+  seq: 19
+http:
+  method: POST
+  url: "{{gameManagerUrl}}/battles/{{gmWinBattleId}}/actions"
+  body:
+    type: json
+    data: |-
+      {
+        "actionType": "attack",
+        "moveId": "{{starterMonsterId1}}",
+        "playerId": "{{activePlayerId}}"
+      }
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{integration-access-token}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+    - expression: res.body.error
+      operator: eq
+      value: "battle_not_found"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

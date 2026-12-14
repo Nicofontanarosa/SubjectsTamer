@@ -1,0 +1,68 @@
+info:
+  name: '[Authenticator - Test 56] Introspect - expired signed JWT'
+  type: http
+  seq: 56
+http:
+  method: POST
+  url: '{{authenticatorUrl}}/introspect'
+  auth: inherit
+  headers:
+  - name: X-Service-Caller
+    value: gateway
+  - name: X-Service-Token
+    value: component-test-only
+  body:
+    type: form-urlencoded
+    data:
+    - name: token
+      value: '{{fixtureExpiredToken}}'
+    - name: operation
+      value: access
+runtime:
+  assertions:
+  - expression: res.status
+    operator: eq
+    value: '200'
+  - expression: res.body.active
+    operator: eq
+    value: 'false'
+  scripts:
+  - type: before-request
+    code: |
+      // A missing or unresolved fixture must not count as a successful rejection.
+      const token = bru.getVar("fixtureExpiredToken");
+      const control = bru.getVar("fixtureValidToken");
+      const issued = bru.getVar("passwordGrantToken");
+      function jwtShape(value, unsigned) {
+        if (typeof value !== "string") return false;
+        const parts = value.split(".");
+        const segment = /^[A-Za-z0-9_-]+$/;
+        return parts.length === 3 && segment.test(parts[0]) &&
+          segment.test(parts[1]) && (unsigned ? parts[2] === "" : segment.test(parts[2]));
+      }
+      if (!jwtShape(control, false) || control !== issued ||
+          !jwtShape(token, false) || token === control) {
+        throw new Error("Missing or invalid JWT fixture: fixtureExpiredToken. Run Authenticator from Test 1 in Developer Mode.");
+      }
+  - type: tests
+    code: |
+      test("JWT fixture exists and differs from the control", function () {
+        const token = bru.getVar("fixtureExpiredToken");
+        const control = bru.getVar("fixtureValidToken");
+        const issued = bru.getVar("passwordGrantToken");
+        const shape = (value, unsigned) => {
+          if (typeof value !== "string") return false;
+          const parts = value.split(".");
+          const segment = /^[A-Za-z0-9_-]+$/;
+          return parts.length === 3 && segment.test(parts[0]) &&
+            segment.test(parts[1]) && (unsigned ? parts[2] === "" : segment.test(parts[2]));
+        };
+        expect(shape(control, false) && control === issued &&
+          shape(token, false) && token !== control).to.equal(true);
+      });
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

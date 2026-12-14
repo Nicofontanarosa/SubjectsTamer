@@ -1,0 +1,27 @@
+info:
+  name: "[Test 1] Reset initial test player state"
+  type: http
+  seq: 1
+
+http:
+  method: DELETE
+  url: "{{encounterUrl}}/internal/players/{{test-player-Id}}/encounters"
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

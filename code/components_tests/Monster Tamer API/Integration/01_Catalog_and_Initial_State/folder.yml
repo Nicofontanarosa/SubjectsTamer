@@ -1,7 +1,0 @@
-info:
-  name: 01_Catalog_and_Initial_State
-  type: folder
-  seq: 2
-
-request:
-  auth: inherit

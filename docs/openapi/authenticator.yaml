@@ -35,11 +35,12 @@ paths:
                 properties:
                   access_token: { type: string }
                   token_type: { type: string, enum: [Bearer] }
-                  expires_in: { type: integer, example: 300 }
+                  expires_in: { type: integer, examples: [300] }
                   playerId: { type: string }
                   email: { type: string, format: email }
         "401": { description: Invalid credentials or missing or invalid service credentials }
-        "400": { description: Invalid request }
+        "400": { description: "Invalid request, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "413": { description: Request body too large }
         "500": { description: Local storage or signing service error }
         "403": { description: Service access denied }
@@ -51,6 +52,8 @@ paths:
       summary: Revoke current session
       responses:
         "204": { description: No content }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "401": { description: Missing or invalid service credentials or session }
         "403": { description: Service access denied }
         "500": { description: Local storage or signing service error }
@@ -95,11 +98,12 @@ paths:
                 properties:
                   access_token: { type: string }
                   token_type: { type: string, enum: [Bearer] }
-                  expires_in: { type: integer, example: 300 }
+                  expires_in: { type: integer, examples: [300] }
                   playerId: { type: string }
                   email: { type: string, format: email }
         "401": { description: Invalid credentials or missing or invalid service credentials }
-        "400": { description: Invalid request }
+        "400": { description: "Invalid request, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "413": { description: Request body too large }
         "500": { description: Local storage or signing service error }
         "403": { description: Service access denied }
@@ -110,6 +114,8 @@ paths:
     get:
       responses:
         "200": { description: Authenticator health }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
       security: []
   /introspect:
     post:
@@ -143,6 +149,8 @@ paths:
                       sid: { type: string }
                       roles: { type: array, items: { type: string } }
                       email: { type: string, format: email }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "401": { description: Missing or invalid service credentials }
         "403": { description: Service access denied }
         "413": { description: Request body too large }
@@ -184,7 +192,8 @@ paths:
                 properties:
                   playerId: { type: string }
                   email: { type: string, format: email }
-        "400": { description: Invalid request }
+        "400": { description: "Invalid request, invalid path segment, or too many query parameters" }
+        "414": { description: Request path and query string are too large }
         "401": { description: Invalid service credentials }
         "403": { description: Service access denied }
         "409": { description: Account or state conflict }
@@ -208,6 +217,8 @@ paths:
                 required: [account_status]
                 properties:
                   account_status: { type: string, enum: [pending, active, deleting, rolling_back] }
+        "400": { description: Invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "404": { description: Identity absent }
         "401": { description: Invalid service credentials }
         "403": { description: Service access denied }
@@ -216,6 +227,8 @@ paths:
       summary: Remove deleting/rolling_back identity and all sessions (Player Manager only)
       responses:
         "204": { description: Removed or already absent }
+        "400": { description: Invalid player identifier or invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "401": { description: Invalid service credentials }
         "403": { description: Service access denied }
         "409": { description: Account or state conflict }
@@ -230,6 +243,8 @@ paths:
       summary: activate (Player Manager only; idempotent transition)
       responses:
         "204": { description: Transition confirmed }
+        "400": { description: Invalid player identifier or invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "404": { description: Identity absent }
         "401": { description: Invalid service credentials }
         "403": { description: Service access denied }
@@ -245,6 +260,8 @@ paths:
       summary: begin-deletion (Player Manager only; idempotent transition)
       responses:
         "204": { description: Transition confirmed }
+        "400": { description: Invalid player identifier or invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "404": { description: Identity absent }
         "401": { description: Invalid service credentials }
         "403": { description: Service access denied }
@@ -260,6 +277,8 @@ paths:
       summary: begin-rollback (Player Manager only; idempotent transition)
       responses:
         "204": { description: Transition confirmed }
+        "400": { description: Invalid player identifier or invalid path segment or too many query parameters }
+        "414": { description: Request path and query string are too large }
         "404": { description: Identity absent }
         "401": { description: Invalid service credentials }
         "403": { description: Service access denied }

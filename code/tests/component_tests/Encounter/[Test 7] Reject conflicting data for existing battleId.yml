@@ -1,0 +1,47 @@
+info:
+  name: "[Test 7] Reject conflicting data for existing battleId"
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{encounterUrl}}/internal/encounters"
+  body:
+    type: json
+    data: |-
+      {
+        "battleId": "encounter-valid-01",
+        "playerId": "{{test-player-Id}}",
+        "bossId": "computer-science-foundations",
+        "teamUsed": ["linear-algebra", "computer-science-lab-ii", "operations-research"],
+        "result": "loss",
+        "outcome": "victory",
+        "turns": 5,
+        "startedAt": "2026-11-17T09:55:00Z",
+        "timestamp": "2026-11-17T10:00:00Z"
+      }
+  auth: inherit
+  headers:
+    - name: X-Service-Caller
+      value: test
+    - name: X-Service-Token
+      value: component-test-only
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "409"
+    - expression: res.body.error
+      operator: eq
+      value: battle_id_conflict
+    - expression: res.body.message
+      operator: eq
+      value: This battle ID belongs to another result
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

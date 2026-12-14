@@ -338,23 +338,41 @@ python tests/load_test/create_loadtest_users.py
 
 On the first run, the script generates one random password for all 150 test accounts and saves the credentials in `tests/load_test/.loadtest_users.json` with owner-only permissions. This Git-ignored file is needed to reuse the accounts on later runs instead of registering duplicates. Progress for existing accounts is printed every 10 accounts; each newly created account is reported immediately. Registration uses a 5-second connection timeout and a 35-second response timeout. It retries transient network errors, `429` responses (respecting `Retry-After`), and `5xx` responses up to five times with backoff. If a registration response is lost, the script checks whether the account was created before retrying.
 
-The account pool supports up to 150 virtual users, with one account per user. Each user logs in once, starts one battle, attacks until a win or loss, and verifies that the result appears in its encounter history. Choose a command below to run with 10, 50, or 100 users:
+The shared account pool supports up to 150 virtual users, with one account per user. Both Locust files read the same `tests/load_test/.loadtest_users.json`; each virtual user is assigned a unique account. The battle workload logs in once, starts one battle, attacks until a win or loss, and checks that the result appears in encounter history. Choose one of these commands to run it with 10, 50, or 100 users:
 
 ```sh
-locust -f tests/load_test/locustfile.py --headless \
+locust -f tests/load_test/battle_locustfile.py --headless \
   --users 10 --spawn-rate 5 --run-time 5m --stop-timeout 60 \
-  --exit-code-on-error 1
+  --exit-code-on-error 1 --only-summary --loglevel CRITICAL
 
-locust -f tests/load_test/locustfile.py --headless \
+locust -f tests/load_test/battle_locustfile.py --headless \
   --users 50 --spawn-rate 5 --run-time 5m --stop-timeout 60 \
-  --exit-code-on-error 1
+  --exit-code-on-error 1 --only-summary --loglevel CRITICAL
 
-locust -f tests/load_test/locustfile.py --headless \
+locust -f tests/load_test/battle_locustfile.py --headless \
   --users 100 --spawn-rate 5 --run-time 5m --stop-timeout 60 \
-  --exit-code-on-error 1
+  --exit-code-on-error 1 --only-summary --loglevel CRITICAL
 ```
 
-Locust targets `https://localhost:5001` and verifies the Gateway certificate using `secrets/ca-bundle.pem`. The 5-minute run time is a safety limit; Locust exits early once every requested virtual user has either verified its battle or failed. Other active battles are allowed to finish after a failure, but the test reports an error unless every requested virtual user completes and verifies its battle. Battle `POST` requests have a 45-second client timeout and are deliberately not retried: after a timeout, retrying an attack could apply it twice. This load test requires a single-process Locust runner; distributed worker mode is not supported.
+The read-only workload repeatedly reads player profiles, collections, the monster catalog, encounter history, and tutorial information. It also fetches one monster image per virtual user to cover the artwork endpoint. It refreshes authentication before the five-minute access token expires. Its tasks are weighted to favor collections and catalog browsing, and each user waits 1–3 seconds between tasks. Run it with the same account counts:
+
+```sh
+locust -f tests/load_test/exploration_locustfile.py --headless \
+  --users 10 --spawn-rate 5 --run-time 1m --stop-timeout 10 \
+  --exit-code-on-error 1 --only-summary --loglevel CRITICAL
+
+locust -f tests/load_test/exploration_locustfile.py --headless \
+  --users 50 --spawn-rate 5 --run-time 1m --stop-timeout 10 \
+  --exit-code-on-error 1 --only-summary --loglevel CRITICAL
+
+locust -f tests/load_test/exploration_locustfile.py --headless \
+  --users 100 --spawn-rate 5 --run-time 1m --stop-timeout 10 \
+  --exit-code-on-error 1 --only-summary --loglevel CRITICAL
+```
+
+Both workloads target `https://localhost:5001` and verify the Gateway using `secrets/ca-bundle.pem`. The battle run time is a safety limit; Locust exits early once every requested virtual user has either verified its battle or failed. Other active battles are allowed to finish after a failure, but the test still reports an error unless every requested virtual user completes and verifies its battle. The battle `POST` requests have a 45-second client timeout and are deliberately not retried: after a timeout, retrying an attack could apply the action twice. The exploration workload is read-only and runs for the requested duration. Both load tests require a single-process Locust runner; distributed worker mode is not supported.
+
+Headless runs use `--only-summary --loglevel CRITICAL` to suppress progress and application log messages and print only the final request-statistics and response-time percentile tables (plus the failure table when requests fail).
 
 ### View results in the Locust web UI
 
@@ -362,12 +380,14 @@ Keep the isolated Docker stack running, activate the load-test virtual environme
 
 ```sh
 . .venv-loadtest/bin/activate
-locust -f tests/load_test/locustfile.py --web-host 127.0.0.1 --web-port 8089
+locust -f tests/load_test/battle_locustfile.py --web-host 127.0.0.1 --web-port 8089 --loglevel CRITICAL
+# Or select the read-only workload:
+locust -f tests/load_test/exploration_locustfile.py --web-host 127.0.0.1 --web-port 8089 --loglevel CRITICAL
 ```
 
 Open [http://127.0.0.1:8089](http://127.0.0.1:8089). On the start page, set **Number of users** to `100` and **Spawn rate** to `10`, leave the host at the test Gateway (`https://localhost:5001`), and start the run. The GUI is bound to loopback, so it is not exposed to other machines on the network.
 
-Use **Statistics** to inspect request counts, response times, and failures; **Charts** to view response-time and request-rate graphs; and **Failures** or **Exceptions** to inspect errors. With 100 users, a successful run should show 100 logins, 100 battle starts, 100 encounter-history verifications, a variable number of battle actions, and no failures. Locust stops the run automatically once every requested virtual user has either verified its battle or failed. The GUI remains available so you can inspect the final statistics and download them as CSV.
+Use **Statistics** to inspect request counts, response times, and failures; **Charts** for live response-time/request-rate graphs; and **Failures** or **Exceptions** for error details. The battle workload should show one login, battle start, and encounter-history verification per successful user, plus a variable number of battle actions. The exploration workload runs until its configured duration and reports the read and image requests separately. The GUI remains available to inspect final statistics; use the statistics page's CSV download controls if you want to save the results.
 
 When finished, stop the Locust web server with `Ctrl+C`, then exit the Python virtual environment:
 
@@ -375,7 +395,7 @@ When finished, stop the Locust web server with `Ctrl+C`, then exit the Python vi
 deactivate
 ```
 
-The test intentionally retains its data. Each completed virtual-user run adds an encounter, and victories add rewards to those players' collections. Repeated runs reuse these accounts, which may eventually collect every subject.
+The battle test intentionally keeps its data. Each run appends encounters, and victories add rewards to those players' collections; repeated runs therefore reuse progressed accounts, which may eventually collect every subject. The exploration test only reads data and does not alter player state.
 
 The test data remains in the dedicated load-test volumes and the account file. Do not run `docker compose down -v`; it would delete those test databases. To stop the containers while preserving all test data, use:
 

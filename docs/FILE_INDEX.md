@@ -30,7 +30,8 @@ This index covers files tracked by Git. Repeated files are grouped with path pat
 | `code/*/Dockerfile` | Builds the seven application and frontend images. All run as non-root users: the six backend services use `USER 10001:10001` (`appuser`), and the frontend uses `USER 101` with unprivileged Nginx. Backend Flask services run under Gunicorn with TLS certificates and keys mounted at `/run/secrets/cert` and `/run/secrets/key`; Nginx serves the static files. |
 | `code/tests/load_test/create_loadtest_users.py` | Creates and reuses test accounts through the isolated Gateway for load testing. |
 | `code/tests/load_test/docker-compose.loadtest.yml` | Isolates the load-test Gateway port, rate limits, and persistent data volumes. |
-| `code/tests/load_test/locustfile.py` | Locust scenarios for exercising the API under load. |
+| `code/tests/load_test/battle_locustfile.py` | Authenticated Locust workload for completing and verifying battles. |
+| `code/tests/load_test/exploration_locustfile.py` | Authenticated read-only Locust workload for player data, catalog, tutorial, encounter history, and monster artwork. |
 | `code/shared/catalog.json` | Main card catalog shared by the game services. |
 | `code/shared/catalog-test.json` | Small card catalog fixture for component tests. |
 | `code/shared/catalog-battle-integration.json` | Deterministic catalog fixture used by battle integration tests. |

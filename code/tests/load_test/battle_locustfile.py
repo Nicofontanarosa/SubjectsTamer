@@ -1,4 +1,4 @@
-"""Authenticated Locust workload: one login and one complete battle per account."""
+"""Authenticated Locust battle workload: one login and one complete battle per account."""
 
 import itertools
 import json
@@ -112,25 +112,27 @@ class BattleUser(HttpUser):
     host = BASE_URL
     wait_time = between(0.1, 0.4)
 
-    # Record a failed virtual user and stop the test when all users finish.
+    # Record a failed user and keep it alive to avoid Locust spawning a replacement.
     def fail_user(self, message):
         global _failed_users
 
+        self.finished = True
         with _completed_lock:
             _failed_users += 1
             finished = _completed_battles + _failed_users
         LOGGER.error("User failed: %s", message)
         if finished >= _expected_battles:
             gevent.spawn_later(0.1, self.environment.runner.quit)
-        raise StopUser(message)
 
     # Assign an account, authenticate once, and configure bearer authentication.
     def on_start(self):
+        self.finished = False
         self.client.verify = str(CA_BUNDLE)
         try:
             self.account = acquire_account()
         except StopUser as exc:
             self.fail_user(str(exc))
+            return
         self.player_id = self.account["playerId"]
         self.access_token = None
 
@@ -165,6 +167,7 @@ class BattleUser(HttpUser):
 
         if not self.access_token:
             self.fail_user("Login failed; no battle requests will be sent")
+            return
         self.client.headers.update(
             {"Authorization": f"Bearer {self.access_token}"}
         )
@@ -227,6 +230,9 @@ class BattleUser(HttpUser):
     # Execute one complete battle, from creation through terminal-state verification.
     @task
     def complete_one_battle(self):
+        if self.finished:
+            return
+
         # Create a new battle for the authenticated player.
         battle = self.post_battle_json(
             "/battles",
@@ -236,6 +242,7 @@ class BattleUser(HttpUser):
         )
         if battle is None:
             self.fail_user("Could not start a valid battle")
+            return
 
         # Keep attacking until the battle ends or the action limit is reached.
         for _ in range(MAX_BATTLE_ACTIONS):
@@ -255,6 +262,7 @@ class BattleUser(HttpUser):
             if battle["status"] != "in_progress" or not living_team:
                 LOGGER.error("Battle state cannot continue for player %s", self.player_id)
                 self.fail_user("Battle response has no valid living attacker")
+                return
 
             # Submit one attack and use the returned state for the next iteration.
             battle = self.post_battle_json(
@@ -269,6 +277,7 @@ class BattleUser(HttpUser):
             )
             if battle is None:
                 self.fail_user("Battle action failed; POST actions are not retried")
+                return
 
         # Fail if the battle did not reach a terminal state within the action limit.
         if battle["status"] not in ("won", "lost"):
@@ -278,12 +287,15 @@ class BattleUser(HttpUser):
                 self.player_id,
             )
             self.fail_user("Battle did not reach a terminal state")
+            return
 
         # Validate the final result and confirm it is stored in encounter history.
         if battle.get("result") not in ("win", "loss"):
             self.fail_user("Battle response did not contain a valid result")
+            return
         if not self.verify_history(battle["battleId"], battle["result"]):
             self.fail_user("Completed battle was not persisted in encounter history")
+            return
 
         # Update the successful completion counter and stop when all users are done.
         global _completed_battles
@@ -298,9 +310,9 @@ class BattleUser(HttpUser):
             self.player_id,
             battle.get("result"),
         )
+        self.finished = True
         if finished >= _expected_battles:
             gevent.spawn_later(0.1, self.environment.runner.quit)
-        raise StopUser()
 
 # Validate the test configuration and reset counters before the workload starts.
 @events.test_start.add_listener

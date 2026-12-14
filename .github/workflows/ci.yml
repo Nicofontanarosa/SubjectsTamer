@@ -1,5 +1,6 @@
 name: CI
 
+# Start the pipeline on every push or pull request
 on:
   push:
   pull_request:
@@ -11,24 +12,30 @@ jobs:
     env:
       SECRETS_GID: "1001"
     steps:
+      # Check out the repository
       - name: Check out the repository
         uses: actions/checkout@v7
 
+      # Set up Node.js
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
           node-version: 22
 
+      # Install the Bruno CLI to run API tests
       - name: Install the Bruno CLI
         run: npm install -g @usebruno/cli@4.3.0
 
+      # Generate TLS certificates and set the secrets GID
       - name: Generate TLS certificates and set SECRETS_GID
         working-directory: code
         run: |
           ./scripts/make-secrets.sh
           echo "SECRETS_GID=$(id -g)" >> "$GITHUB_ENV"
 
-      # 1. COMPONENT TESTS (5 microservizi + relativi stub/DB)
+      # 1. COMPONENT TESTS (5 microservices + related stubs/databases)
+
+      # Start the Docker stacks required for the individual component tests
       - name: Start component test stacks
         working-directory: code
         run: |
@@ -38,12 +45,14 @@ jobs:
           docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml up --build -d --wait
           docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml up --build -d --wait
 
+      # Run component tests through Bruno
       - name: Run component tests
         working-directory: code/tests/component_tests
         run: |
           bru run Authenticator --env components-environments --cacert ../../secrets-test/ca-bundle.pem --sandbox=developer
           bru run Collector Encounter "Game Manager" "Player Manager" --env components-environments --cacert ../../secrets-test/ca-bundle.pem
 
+      # Show container logs if a test fails
       - name: Show component logs on failure
         if: failure()
         working-directory: code
@@ -54,6 +63,7 @@ jobs:
           docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml logs
           docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml logs
 
+      # Stop the stacks and remove volumes even if a test fails
       - name: Stop component test stacks
         if: always()
         working-directory: code
@@ -64,20 +74,25 @@ jobs:
           docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml down -v
           docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml down -v
 
-      # 2. INTEGRATION TESTS (applicazione completa + catalogo boss deterministico)
+      # 2. INTEGRATION TESTS (full application + deterministic boss catalog)
+
+      # Start the full application with a deterministic battle catalog
       - name: Start full application with deterministic battle catalog
         working-directory: code
         run: docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml up --build -d --wait
 
+      # Run integration tests on the full application
       - name: Run integration tests
         working-directory: code/tests/integration_tests
         run: bru run Integration --env integration-environments --cacert ../../secrets/ca-bundle.pem -r
 
+      # Show application logs if a test fails
       - name: Show integration logs on failure
         if: failure()
         working-directory: code
         run: docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml logs
 
+      # Stop the application and remove volumes after the tests
       - name: Stop full application
         if: always()
         working-directory: code

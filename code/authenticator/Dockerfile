@@ -17,4 +17,5 @@ USER 10001:10001
 # Documenta la porta interna usata dal processo HTTP.
 EXPOSE 5005
 # Due worker; il timeout comprende anche le richieste di registrazione e cancellazione.
-CMD ["gunicorn", "--bind", "0.0.0.0:5005", "--workers", "2", "--timeout", "40", "--certfile=/run/secrets/cert", "--keyfile=/run/secrets/key", "authenticator.app:app"]
+# Preload inizializza il database prima della creazione dei worker, evitando accessi concorrenti durante l'avvio.
+CMD ["gunicorn", "--preload", "--bind", "0.0.0.0:5005", "--workers", "2", "--timeout", "40", "--certfile=/run/secrets/cert", "--keyfile=/run/secrets/key", "authenticator.app:app"]

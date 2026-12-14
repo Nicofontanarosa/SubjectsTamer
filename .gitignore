@@ -1,4 +1,54 @@
+# Local editor and OS files
 /.vscode/
+/.idea/
+.DS_Store
+Thumbs.db
+
+# Local archives and secrets
 /code.zip
 /code/secrets/
 /code/secrets-test/
+.env
+.env.*
+!.env.example
+!.env.template
+/code/tests/load_test/.loadtest_users.json
+
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv*/
+venv/
+env/
+ENV/
+
+# Python tooling and build output
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+pip-wheel-metadata/
+
+# Node.js dependencies and logs
+node_modules/
+.npm/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local caches, logs, and editor temporary files
+.cache/
+*.log
+*.tmp
+*.swp
+*.swo
+*~

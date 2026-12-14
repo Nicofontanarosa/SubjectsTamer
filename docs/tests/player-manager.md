@@ -90,3 +90,24 @@ Source collection: [`code/tests/component_tests/Player Manager/`](../../code/tes
 | <small><code>Player Manager - Hardening 3</code></small> | Reject overlong JSON string | <code>PUT /players/{{test-player-Id}}</code> | text <code>{&quot;nickname&quot;:&quot;Test&quot;,&quot;avatar&quot;:&quot;mage&quot;,&quot;bio&quot;:&quot;{{hardeningLongText}}&quot;}</code> |
 | <small><code>Player Manager - Hardening 4</code></small> | Reject control character in JSON string | <code>PUT /players/{{test-player-Id}}</code> | text <code>{&quot;nickname&quot;:&quot;Test&quot;,&quot;avatar&quot;:&quot;mage&quot;,&quot;bio&quot;:&quot;a\u0000b&quot;}</code> |
 | <small><code>Player Manager - Hardening 5</code></small> | Keep code-like bio text literal | <code>PUT /players/{{test-player-Id}}</code> | text <code>{&quot;nickname&quot;:&quot;HardeningText&quot;,&quot;avatar&quot;:&quot;mage&quot;,&quot;bio&quot;:&quot;__import__(&#x27;os&#x27;).system(&#x27;id&#x27;)&quot;}</code> |
+| <small><code>Player Manager - Test 87</code></small> | Stub - reset before registration timeout | <code>POST /__reset</code> | no body |
+| <small><code>Player Manager - Test 88</code></small> | Stub - configure initialize timeout | <code>POST /__configure</code> | json <code>{&quot;operation&quot;:&quot;initialize&quot;,&quot;status&quot;:201,&quot;delaySeconds&quot;:6}</code> |
+| <small><code>Player Manager - Test 89</code></small> | Register - Collector timeout | <code>POST /internal/registration</code> | json <code>{&quot;playerId&quot;:&quot;test-registration-timeout&quot;,&quot;nickname&quot;:&quot;TimeoutPlayer&quot;}</code> |
+| <small><code>Player Manager - Test 90</code></small> | Stub - registration timeout preserves pending identity | <code>GET /internal/credentials/test-registration-timeout</code> | no body |
+| <small><code>Player Manager - Test 91</code></small> | Get player - registration timeout preserves profile | <code>GET /players/test-registration-timeout</code> | no body |
+| <small><code>Player Manager - Test 92</code></small> | Stub - registration timeout never activates identity | <code>GET /__calls</code> | no body |
+| <small><code>Player Manager - Test 93</code></small> | Stub - configure initialize normal response | <code>POST /__configure</code> | json <code>{&quot;operation&quot;:&quot;initialize&quot;,&quot;status&quot;:201,&quot;delaySeconds&quot;:0}</code> |
+| <small><code>Player Manager - Test 94</code></small> | Register - retry after Collector timeout | <code>POST /internal/registration</code> | json <code>{&quot;playerId&quot;:&quot;test-registration-timeout&quot;,&quot;nickname&quot;:&quot;IgnoredTimeoutRetry&quot;}</code> |
+| <small><code>Player Manager - Test 95</code></small> | Stub - registration retry activates identity | <code>GET /internal/credentials/test-registration-timeout</code> | no body |
+| <small><code>Player Manager - Test 96</code></small> | Stub - retry initializes then activates | <code>GET /__calls</code> | no body |
+| <small><code>Player Manager - Test 97</code></small> | Stub - reset before deletion timeout | <code>POST /__reset</code> | no body |
+| <small><code>Player Manager - Test 98</code></small> | Stub - configure encounter_delete timeout | <code>POST /__configure</code> | json <code>{&quot;operation&quot;:&quot;encounter_delete&quot;,&quot;status&quot;:204,&quot;delaySeconds&quot;:6}</code> |
+| <small><code>Player Manager - Test 99</code></small> | Delete player - Encounter timeout | <code>DELETE /internal/players/test-registration-timeout</code> | no body |
+| <small><code>Player Manager - Test 100</code></small> | Get player - deletion timeout preserves profile | <code>GET /players/test-registration-timeout</code> | no body |
+| <small><code>Player Manager - Test 101</code></small> | Stub - deletion timeout preserves deleting identity | <code>GET /internal/credentials/test-registration-timeout</code> | no body |
+| <small><code>Player Manager - Test 102</code></small> | Stub - deletion timeout still attempts all cleanup | <code>GET /__calls</code> | no body |
+| <small><code>Player Manager - Test 103</code></small> | Stub - clear timeout before deletion retry | <code>POST /__reset</code> | no body |
+| <small><code>Player Manager - Test 104</code></small> | Delete player - retry after Encounter timeout | <code>DELETE /internal/players/test-registration-timeout</code> | no body |
+| <small><code>Player Manager - Test 105</code></small> | Get player - timeout retry removed profile | <code>GET /players/test-registration-timeout</code> | no body |
+| <small><code>Player Manager - Test 106</code></small> | Stub - timeout retry removed identity | <code>GET /internal/credentials/test-registration-timeout</code> | no body |
+| <small><code>Player Manager - Test 107</code></small> | Stub - retry removes identity after all cleanup | <code>GET /__calls</code> | no body |

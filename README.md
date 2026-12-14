@@ -1,35 +1,43 @@
 # 🎓 Subject Tamer
 
-### 👥 Authors & Acknowledgments
+### 👥 Authors and acknowledgments
 
-This project was developed as part of an academic project at the [University of Pisa](https://github.com/Unipisa) by the GRASP group, by the following contributors:
+This project was developed by the GRASP group as part of an academic project at the [University of Pisa](https://github.com/Unipisa). The contributors are:
 
 * [@diperanto](https://github.com/diperanto) | a.diperna@studenti.unipi.it
 * [@riccardo-cristofani](https://github.com/riccardo-cristofani) | r.cristofani@studenti.unipi.it
 * [@SaraCroft02](https://github.com/SaraCroft02) | s.boscardin1@studenti.unipi.it
 * [@Nicofontanarosa](https://github.com/Nicofontanarosa) | n.fontanarosa@studenti.unipi.it
 
-All team members collaborated on the initial **Design & Planning** phase, including defining **user stories** and designing the system **architecture**.
+All team members contributed to the initial **design and planning** phase, including defining **user stories** and designing the system **architecture**.
 
-| Team Member | Covered Microservice(s) | Activities & Responsibilities |
+| Team member | Microservices covered | Activities and responsibilities |
 | :--- | :--- | :--- |
-| **Nicolò Fontanarosa** | Collector | • Component testing for Collector<br>• Data security (Data in Use, Data in Transit, Data at Rest)<br> |
-| **Sara Boscardin** | Encounter, Gateway | • Component testing for Encounter<br>• Integration testing & Performance testing<br>• CI/CD pipelines (GitHub Actions) |
-| **Antonio Di Perna** | Player Manager, Authenticator | • Component testing for Player Manager and Authenticator<br>• Access security implementation |
-| **Riccardo Cristofani** | Game Manager | • Component testing for Game Manager<br>• Security analysis and security assessment |
+| **Nicolò Fontanarosa** | Collector | • Collector component testing<br>• Data security (in use, in transit, and at rest) |
+| **Sara Boscardin** | Encounter | • Encounter component testing<br>• Integration and performance testing<br>• CI/CD pipelines (GitHub Actions) |
+| **Antonio Di Perna** | Player Manager, Authenticator, Gateway | • Player Manager and Authenticator component testing<br>• Access security |
+| **Riccardo Cristofani** | Game Manager | • Game Manager component testing<br>• Security analysis and assessment |
 
-#   🚸 A project by the GRASP group
+## 🏓 Tools and versions
 
-Subject Tamer is a single-player card game inspired by the University of Pisa. Each card represents a [university course](docs/game-subject.md) and is illustrated with artwork. The browser client is written in plain JavaScript, while game logic and player progress are handled by backend services.
+- **Run the application:** Docker Engine or Docker Desktop with the Docker Compose v2 plugin, and Git. Linux or WSL is recommended.
+- **Containers:** Python 3.12.10 and nginx-unprivileged 1.31.
+- **Python packages:** pinned in each service's `requirements.txt` (Flask 3.1.3, Gunicorn 23.0.0, Requests 2.33.0, and service-specific cryptography packages).
+- **API tests:** Node.js 22 and Bruno CLI 4.3.0 (the versions used in CI).
+- **Load tests:** Python 3 with `venv`, Locust, and Requests (`pip install locust requests`).
+- OpenSSL is used to generate local certificates. `curl` is optional for checking the Gateway.
 
-# 🎲 Product Overview
+## 🚸 About the project
 
-**Monster Tamer** serves as the backend system for a game where users, known as **Tamers**, manage a persistent collection of monsters, represented in this setting as **university subjects**. 
-Through the platform, Tamers can:
-* **Build Custom Teams:** Assemble strategic lineups from their personal collection to take on various in-game encounters.
-* **Complete Encounters:** Resolve combat outcomes and earn opportunities to unlock **stronger and rarer subjects**.
-* **Review History:** Access and inspect detailed historical records of all previously completed encounters.
-* **Tuturial Tab**: Read a brief overview of the game alongside the core gameplay rules outlined above.
+Subject Tamer is a single-player card game inspired by the University of Pisa. Each card represents a [university course](docs/game-subject.md) and has its own artwork. The browser client is written in plain JavaScript, while backend services manage the game logic and player progress.
+
+## 🎲 Product overview
+
+Players, known as **Tamers**, collect university subjects as monsters and use them in encounters. They can:
+* **Build custom teams:** Assemble a team from their collection before an encounter.
+* **Complete encounters:** Fight bosses and add the defeated subject to their collection after a victory.
+* **Review history:** View records of completed encounters.
+* **Read the tutorial:** Learn the game's objective and rules.
 
 The ultimate goal of the game is to graduate by battling, defeating, and acquiring all available university subjects.
 
@@ -39,13 +47,13 @@ The ultimate goal of the game is to graduate by battling, defeating, and acquiri
 
 ## ❍ Game Loop
 
-1. **Register & Claim Your Starter Team:** Sign up using an email address, password, and Tamer name. To kick off your journey, **three distinct random 6- or 9-CFU cards** are automatically bound to your starting team.
-2. **Manage Collection, Codex & Lineup:** Browse your owned subjects alongside the full playable codex to see what is available. You can customize, edit, and save a **three-card active team** tailored to upcoming challenges.
-3. **Initiate an Encounter:** Launch a battle against an opponent selected by the **Game Manager**. It picks an unowned subject using **CFU-weighted odds**, boosts its **HP, Attack, and Defense by 150% (2.5x total)**, and flips for initiative to determine turn order.
-4. **Execute Combat & Claim Rewards:** Pick one of your active, living companions to attack. The boss then retaliates against a randomly chosen living companion on your team:
-   * **Victory:** You unlock the normal, unboosted version of the defeated subject, and never encounter or fight a boss/subject that is already part of your collection anymore.
-   * **Defeat:** You walk away with no new subject reward.
-5. **Track Progress & Recover:** Check your encounter chronicle and monitor your overall graduation progress. Your whole team is **automatically healed after every finished encounter**, and there are **no stamina limits** restricting how often you play.
+1. **Register and claim your starter team:** Sign up with an email address, password, and Tamer name. You receive **three distinct, randomly selected 6- or 9-CFU cards** for your starting team.
+2. **Manage your collection and team:** Browse your subjects and the full catalog. Customize and save an active team of **exactly three distinct cards**.
+3. **Start an encounter:** The boss's HP, Attack, and Defense receive a **150% increase (a 2.5× multiplier)**, and a coin toss determines who acts first.
+4. **Fight and earn rewards:** Choose a living team member to attack. The boss retaliates against a randomly selected living team member:
+   * **Victory:** The boss's normal, unboosted card is added to your collection. You will not encounter a subject you already own.
+   * **Defeat:** You receive no new subject.
+5. **Review your progress:** Check your encounter history and progress toward graduation. Your team is **fully healed after every completed encounter**, and there are **no stamina limits**.
 
 ### Combat Rules & Department Wheel
 
@@ -56,11 +64,11 @@ Departmental matchups follow a cyclical advantage wheel:
 * **Medicine and Surgery** beats **Law**
 * **Law** beats **Computer Science**
 
-When a striker has a department advantage:
+When an attacker has a department advantage:
 * The attacker gains **+20% Attack**.
-* The defender suffers a **-20% Defense** reduction.
+* The defender's Defense is reduced by **20%**.
 
-**Stat Scaling & Variance:** Base **HP, Attack, and Defense** come from catalog values or scale according to **CFU**. Afterward, each stat receives an independent, stable pseudo-random **reduction of 0–10 points per card**.
+**Stat scaling and variance:** Base HP, Attack, and Defense come from catalog values or are scaled according to CFU. Each stat then receives an independent, stable pseudo-random **reduction of 0–10 points per card**.
 
 ### Card example
 
@@ -76,30 +84,9 @@ When a striker has a department advantage:
 | Department bonus | +20% ATK when attacking Engineering |
 | Department weakness | -20% DEF when attacked by Law |
 
-
 ## 🐞 API Documentation
 
 Browse the endpoints for Authenticator, Collector, Encounter, Game Manager, Gateway, and Player Manager in the [interactive API documentation](https://nicofontanarosa.github.io/SubjectsTamer/), or view their OpenAPI specifications directly in [`docs/openapi`](docs/openapi).
-
-On each page load, the frontend clears its legacy authentication keys from `localStorage` and displays the sign-in screen; it does not restore a saved profile or session. The current profile and access token stay in JavaScript memory, so reloading the page requires signing in again. Sign-in sends `POST /auth/login` to the API Gateway over HTTPS, while account creation sends `POST /players`. Both requests use JSON and, because the frontend and Gateway are different origins, require a CORS `OPTIONS` preflight; the browser can reuse a cached preflight result. 
-
-After successful sign-in or registration, the frontend loads the game data with five authenticated `GET` requests in parallel through the Gateway:
-
-| Request | Service |
-|---|---|
-| `GET /players/{playerId}` | Player Manager |
-| `GET /players/{playerId}/collection` | Collector |
-| `GET /monsters?playerId={playerId}` | Collector |
-| `GET /players/{playerId}/encounters?limit=100` | Encounter |
-| `GET /tutorial` | Player Manager |
-
-Once these requests succeed, the frontend renders the Hall. Rendering the Hall makes no additional API calls, and the Hall itself displays no card images; other views load artwork when their cards are rendered. Since the five requests include an `Authorization` header, the browser may also send CORS preflights for them.
-
-### Collection progress and image cache
-
-The collection response includes progress counts, but the Collection view calculates the “Road to graduation” display from the loaded lists: `state.collection.length` is the number owned, `state.catalog.length` is the catalog total, and the percentage is `Math.round(owned / total * 100)`. For example, 8 owned cards out of 63 gives `8 / 63` and `13%`.
-
-Card artwork is fetched from `GET /monsters/{monsterId}/image`. The frontend's `imageCache`, keyed by monster ID, keeps a promise for the object URL created from each downloaded image blob. This reuses the same download during the session and prevents duplicate concurrent requests. If a download fails, its cache entry is removed so a later render can retry. On logout, the frontend revokes the object URLs and clears the cache; it also revokes the URLs when the page is left. Collector's image endpoint allows conditional responses with a one-hour cache lifetime, but the Gateway sets `Cache-Control: no-store` and the frontend's shared `fetch` helper uses `cache: "no-store"`, so browser HTTP caching is not used by the app.
 
 ## Repository file list
 
@@ -122,18 +109,17 @@ code/
 └── tests/               Component, integration, and Docker tests
 ```
 
-# 🤸 Quickstart ( FARE LINUX E WSL )
+# 🤸 Quickstart
 
 For the first setup only, open a terminal in the `code/` directory and create the local certificates:
-
 
 ```sh
 ./scripts/make-secrets.sh
 ```
 
-`make-secrets.sh` creates self-signed certificates and Fernet data-encryption keys in two separate bundles: `secrets/` for the application and `secrets-test/` for component tests (including their stubs). It reuses existing certificates and keys; set `REGENERATE_TLS_CERTS=1` only when you intentionally want to replace certificates. Keep both directories out of version control.
+`make-secrets.sh` creates self-signed certificates and Fernet data-encryption keys in two separate bundles: `secrets/` for the application and `secrets-test/` for component tests (*including their stubs*). It reuses existing certificates and keys; set `REGENERATE_TLS_CERTS=1` only when you intentionally want to replace certificates. Keep both directories out of version control.
 
-Run:
+Then start the backend:
 
 ```sh
 export SECRETS_GID="$(id -g)"
@@ -142,9 +128,13 @@ docker compose up --build
 
 `SECRETS_GID` lets the non-root containers read their mounted private keys through a restricted supplementary group; do not start the services as root.
 
-Wait until the services report that they are healthy. The last service you have to see is gateway-1. Before opening the frontend, visit [https://localhost:5000/health](https://localhost:5000/health) in your browser and manually accept the self-signed **gateway** certificate for local development. The page should show the gateway health response. Keep the backend terminal running.
+Wait until all services report that they are healthy, including `gateway-1`. Before opening the frontend, visit [https://localhost:5000/health](https://localhost:5000/health) in your browser and accept the self-signed **Gateway** certificate for local development:
 
-Open a second terminal in the same `code/` directory, set the same group ID, and start the standalone frontend container with Docker:
+<p align="center">
+  <img src="docs/img/1.png" alt="certificate" width="320">
+</p>
+
+The page should display the Gateway health response. Keep the backend terminal running. In a second terminal, from the same `code/` directory, set the same group ID and start the standalone frontend container:
 
 ```sh
 export SECRETS_GID="$(id -g)"
@@ -156,9 +146,7 @@ docker run --rm --group-add "$SECRETS_GID" \
   monster-tamer-frontend
 ```
 
-Now open [https://localhost:8000](https://localhost:8000). Since the frontend uses its own self-signed certificate, manually accept the **frontend** certificate as well. After accepting both certificates—in this order—register a tamer and begin exploring. The frontend connects only to the API Gateway; it never calls an internal service or a database. The frontend container remains separate from Compose and is not attached to the backend network.
-
-The browser approvals are per certificate: approving the frontend does not approve the gateway, or vice versa. If you intentionally regenerate the certificates with `REGENERATE_TLS_CERTS=1`, repeat the approvals for the new certificates.
+Open [https://localhost:8000](https://localhost:8000). The frontend uses its own self-signed certificate, which you must also accept. After accepting both certificates, register a Tamer and start playing. The frontend connects only to the API Gateway; it never calls an internal service or database. Its container runs separately from Compose and is not attached to the backend network.
 
 To check the API certificate from a terminal, run `curl --cacert secrets/ca-bundle.pem https://localhost:5000/health`. A client without the bundle should reject the self-signed certificate.
 
@@ -170,20 +158,9 @@ SECRETS_GID="$(id -g)" docker compose down
 
 This stops the services but preserves player accounts, collections, and history. To permanently delete that data as well, run `docker compose down --volumes` instead.
 
------------
-
-Player Manager, Collector, Encounter, and Game Manager each own an isolated SQLite database. Game Manager keeps only in-progress battles in process memory; inactivity for 30 minutes or a Game Manager restart discards that temporary state without recording a loss. Explicit abandonment is saved as a loss. Completed battle propagation state is stored in Game Manager's `game_manager.sqlite`; an in-process recovery worker retries unfinished Collector/Encounter updates, and another battle for that player is blocked until synchronization finishes or the result is permanently cancelled.
-
-Game Manager logs at `LOG_LEVEL` (default `INFO`) using timestamp, severity, logger, event name, and structured `key=value` diagnostic fields. Propagation and retry diagnostics include battle/player IDs, service, endpoint, HTTP method, response status or network/timeout category, attempt, payload, response body, and detail. Permanent 4xx responses are logged at `ERROR` and are not retried; each compensating DELETE result is logged separately. The OpenAPI contracts define item-scoped compensation operations—remove one Collector card or one Encounter by player and battle ID—which must return 204 when the item is already absent as well as when removed. Game Manager only marks compensation successful after a successful DELETE response; transient DELETE failures remain pending and keep the player blocked, while permanent compensation failures are recorded and reported without claiming success.
-
-## DA FARE
-One certificate **per service**. All certificates are in `ca-bundle.pem`
-
-
--------------
 # 🧪 Test execution and verification
 
-Run the test commands from a Linux/WSL clone. Commands below assume the current directory is `code/` unless a `cd` command is shown.
+Run the test commands from a repository clone on Linux or WSL. Unless a `cd` command says otherwise, run them from `code/`.
 
 ## Prerequisites and versions
 
@@ -197,13 +174,22 @@ The versions used by CI are:
 | Python | 3.12 for CI security jobs; 3.10+ is needed for Locust | `python3 --version` |
 | OpenSSL | available on the path | `openssl version` |
 
-Install the exact Bruno CLI version used by CI:
+Install the required tools:
+
+Install **Node.js 22**, which includes npm, using the official [Node.js download instructions](https://nodejs.org/en/download). Verify the installation:
+
+```sh
+node --version
+npm --version
+```
+
+Then install Bruno:
 
 ```sh
 npm install --global @usebruno/cli@4.3.0
 ```
 
-Bruno's Developer Mode is required only for the Authenticator component collection. Locust's `locust` and `requests` package versions are not pinned by this repository.
+Bruno's **Developer Mode** is required only for the Authenticator component collection. Locust's `locust` and `requests` package versions are not pinned by this repository.
 
 From a clean clone, generate the local certificates and keys once:
 
@@ -213,7 +199,7 @@ cd code
 export SECRETS_GID="$(id -g)"
 ```
 
-`make-secrets.sh` creates `secrets/` for the application and `secrets-test/` for isolated components. The certificate CAs are at `secrets/ca-bundle.pem` and `secrets-test/ca-bundle.pem`. Do not commit them or the Fernet/JWT keys. Set `REGENERATE_TLS_CERTS=1` only if certificates must be replaced intentionally.
+`make-secrets.sh` creates `secrets/` for the application and `secrets-test/` for isolated components. The certificate CAs are at `secrets/ca-bundle.pem` and `secrets-test/ca-bundle.pem`. Set `REGENERATE_TLS_CERTS=1` only if certificates must be replaced intentionally.
 
 Verify Docker and certificate setup before testing:
 
@@ -226,7 +212,7 @@ test -f secrets-test/ca-bundle.pem
 
 ## Test inventories
 
-The inventories list the Bruno cases that are defined, not evidence that a run passed:
+These inventories list the Bruno cases defined in the repository; they do not prove that a particular test run passed.
 
 | Scope | Inventory |
 |---|---|
@@ -239,7 +225,7 @@ The inventories list the Bruno cases that are defined, not evidence that a run p
 
 ## 🧩 Component tests
 
-The component suites use isolated Docker services and seeded SQLite volumes. The component environment uses loopback ports `5006`–`5011` and `secrets-test/ca-bundle.pem`; it does not change the application volumes or use the main stack on port `5000`.
+The component suites use isolated Docker services and seeded SQLite volumes. They use loopback ports `5006`–`5011` and `secrets-test/ca-bundle.pem`; they do not modify the application volumes or use the main stack on port `5000`.
 
 Start all five component stacks:
 
@@ -254,12 +240,17 @@ docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticato
 
 Run the suites from `code/tests/component_tests/`.
 
-For the Bruno desktop app:
+To run the tests in Bruno Desktop, open `code/tests/component_tests/opencollection.yml`, then:
 
 1. Select `components-environments`.
 2. Add `secrets-test/ca-bundle.pem` as a trusted CA.
 3. Enable Developer Mode only for the `Authenticator` collection, through the collection's **Shield** menu.
-4. Run `Authenticator`, then the other collections in Safe Mode.
+4. Run `Authenticator`, then run the other collections in Safe Mode.
+
+<p align="center">
+  <img src="docs/img/test1.png" alt="test" width="320">
+<img src="docs/img/test2.png" alt="test" width="320">
+</p>
 
 With the Bruno CLI:
 
@@ -269,12 +260,11 @@ bru run Authenticator --env components-environments --cacert ../../secrets-test/
 bru run Collector Encounter "Game Manager" "Player Manager" --env components-environments --cacert ../../secrets-test/ca-bundle.pem
 ```
 
-Success means every Bruno request exits with zero failed assertions and the CLI prints no failed requests. Component data is isolated and seeded by the stacks.
+The component run succeeds when every request passes its assertions and the CLI reports no failed requests. Each stack uses isolated, seeded test data.
 
 Stop the component stacks and reset their databases:
 
 ```sh
-cd ../..
 export SECRETS_GID="$(id -g)"
 docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml down -v
 docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml down -v
@@ -283,21 +273,20 @@ docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.
 docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml down -v
 ```
 
-After the next `up`, the seed containers recreate fresh test data.
+The seed containers create fresh test data the next time the stacks are started.
 
 ## 🔗 Integration tests
 
-The integration suite runs against the complete application through the Gateway at `https://localhost:5000`. The suite creates, updates, and deletes its own player data and should be run against a clean application database.
+The integration suite runs against the complete application through the Gateway at `https://localhost:5000`. It creates, updates, and deletes its own player data, so run it against a clean application database.
 
 Start the application with the deterministic battle fixture:
 
 ```sh
 export SECRETS_GID="$(id -g)"
 docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml up --build -d --wait
-curl --fail --cacert secrets/ca-bundle.pem https://localhost:5000/health
 ```
 
-The override is applied to Game Manager and makes the boss victory repeatable. It must remain active through the `04_Battle`, `05_Cross-service_Verification`, and `06_Cleanup` folders.
+The override gives Game Manager a deterministic boss, making the victory test repeatable. Keep it enabled through the `04_Battle`, `05_Cross-service_Verification`, and `06_Cleanup` folders.
 
 For Bruno desktop, open `tests/integration_tests`, select `integration-environments`, and configure `secrets/ca-bundle.pem` as the custom CA. Run the folders in numerical order. Use `secrets/ca-bundle.pem`, not the component-test CA.
 
@@ -308,21 +297,20 @@ cd tests/integration_tests
 bru run Integration --env integration-environments --cacert ../../secrets/ca-bundle.pem -r
 ```
 
-Success means all folders complete, Bruno reports zero failed assertions, and the cleanup folder removes the test player and battle state. If a run fails before cleanup, stop and reset the application volumes before retrying.
+The integration run succeeds when all folders complete, Bruno reports no failed assertions, and the cleanup folder removes the test player and battle state. If a run fails before cleanup, stop the stack and reset its volumes before retrying.
 
 Restore normal gameplay and stop the integration stack:
 
 ```sh
-cd ../..
 docker compose -f docker-compose.yml up -d --build --force-recreate game-manager
 docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml down -v
 ```
 
-Do not use the deterministic catalog for normal gameplay. `down -v` deletes application player, collection, encounter, and battle data.
+Do not use the deterministic catalog for normal gameplay. The `down -v` command deletes application player, collection, encounter, and battle data.
 
-## 📈 Load tests with Locust
+## 📈 Load testing with Locust
 
-Run these commands from `code/`. Generate the application certificates first if needed. This dedicated Compose project runs a separate copy of the Gateway and all backend services; its five named data volumes are distinct and start empty, so the main application databases are not read or modified. The test Gateway publishes only on `127.0.0.1:5001`, with registration and login limits raised to 500 attempts per 60-second window. The ordinary application stack keeps its own Gateway on port 5000 and its normal limits. Load-test files are in `tests/load_test/`.
+Run these commands from `code/`. Generate the application certificates first if needed. This dedicated Compose project runs a separate copy of the Gateway and all backend services. Its five named data volumes start empty and are separate from the main application volumes, so the main databases are not read or modified. The test Gateway is published only on `127.0.0.1:5001` and allows up to 500 registration and login attempts per 60-second window. The regular application Gateway remains on port 5000 with its normal limits. Load-test files are in `tests/load_test/`.
 
 Start the isolated stack and wait for every service to become healthy:
 
@@ -348,9 +336,9 @@ Create the fixed pool of 150 accounts through the isolated public Gateway:
 python tests/load_test/create_loadtest_users.py
 ```
 
-On the first run, the script generates one random password for the 150 test accounts without prompting, then stores it with the account credentials in `tests/load_test/.loadtest_users.json` with owner-only permissions; this file is Git-ignored. Keep this file: later runs use it to authenticate and reuse existing accounts instead of registering duplicates. Existing-account progress is printed once per 10 accounts, while each newly created account is reported immediately. Registration uses a 5-second connect timeout and 35-second response timeout. It retries transient network errors, `429` responses (respecting `Retry-After`), and `5xx` responses up to five times with backoff. If a registration response is lost, it checks whether the account was created before retrying.
+On the first run, the script generates one random password for all 150 test accounts and saves the credentials in `tests/load_test/.loadtest_users.json` with owner-only permissions. This Git-ignored file is needed to reuse the accounts on later runs instead of registering duplicates. Progress for existing accounts is printed every 10 accounts; each newly created account is reported immediately. Registration uses a 5-second connection timeout and a 35-second response timeout. It retries transient network errors, `429` responses (respecting `Retry-After`), and `5xx` responses up to five times with backoff. If a registration response is lost, the script checks whether the account was created before retrying.
 
-The account pool supports up to 150 virtual users, with one account per user. Each user logs in once, starts one battle, attacks until a win or loss, and checks that the result appears in its encounter history. Choose one of these commands to run with 10, 50, or 100 users:
+The account pool supports up to 150 virtual users, with one account per user. Each user logs in once, starts one battle, attacks until a win or loss, and verifies that the result appears in its encounter history. Choose a command below to run with 10, 50, or 100 users:
 
 ```sh
 locust -f tests/load_test/locustfile.py --headless \
@@ -366,7 +354,7 @@ locust -f tests/load_test/locustfile.py --headless \
   --exit-code-on-error 1
 ```
 
-Locust targets `https://localhost:5001` and verifies the Gateway using `secrets/ca-bundle.pem`. The 5-minute run time is a safety limit; Locust exits early once every requested virtual user has either verified its battle or failed. Other active battles are allowed to finish after a failure, but the test still reports an error unless every requested virtual user completes and verifies its battle. The battle `POST` requests have a 45-second client timeout and are deliberately not retried: after a timeout, retrying an attack could apply the action twice. This load test requires a single-process Locust runner; distributed worker mode is not supported.
+Locust targets `https://localhost:5001` and verifies the Gateway certificate using `secrets/ca-bundle.pem`. The 5-minute run time is a safety limit; Locust exits early once every requested virtual user has either verified its battle or failed. Other active battles are allowed to finish after a failure, but the test reports an error unless every requested virtual user completes and verifies its battle. Battle `POST` requests have a 45-second client timeout and are deliberately not retried: after a timeout, retrying an attack could apply it twice. This load test requires a single-process Locust runner; distributed worker mode is not supported.
 
 ### View results in the Locust web UI
 
@@ -379,7 +367,7 @@ locust -f tests/load_test/locustfile.py --web-host 127.0.0.1 --web-port 8089
 
 Open [http://127.0.0.1:8089](http://127.0.0.1:8089). On the start page, set **Number of users** to `100` and **Spawn rate** to `10`, leave the host at the test Gateway (`https://localhost:5001`), and start the run. The GUI is bound to loopback, so it is not exposed to other machines on the network.
 
-Use **Statistics** to inspect request counts, response times, and failures; **Charts** for live response-time/request-rate graphs; and **Failures** or **Exceptions** for error details. With the example setting of 100 users, a successful run should show 100 logins, 100 battle starts, 100 encounter-history verifications, a variable number of battle actions, and zero failures. Locust stops the run automatically after every requested virtual user has either verified its battle or failed; the GUI remains available to inspect the final statistics. Use the statistics page's CSV download controls if you want to save the results.
+Use **Statistics** to inspect request counts, response times, and failures; **Charts** to view response-time and request-rate graphs; and **Failures** or **Exceptions** to inspect errors. With 100 users, a successful run should show 100 logins, 100 battle starts, 100 encounter-history verifications, a variable number of battle actions, and no failures. Locust stops the run automatically once every requested virtual user has either verified its battle or failed. The GUI remains available so you can inspect the final statistics and download them as CSV.
 
 When finished, stop the Locust web server with `Ctrl+C`, then exit the Python virtual environment:
 
@@ -387,7 +375,7 @@ When finished, stop the Locust web server with `Ctrl+C`, then exit the Python vi
 deactivate
 ```
 
-The test intentionally keeps its data. Each run appends 100 encounters, and victories add rewards to those players' collections; repeated runs therefore reuse progressed accounts, which may eventually collect every subject.
+The test intentionally retains its data. Each completed virtual-user run adds an encounter, and victories add rewards to those players' collections. Repeated runs reuse these accounts, which may eventually collect every subject.
 
 The test data remains in the dedicated load-test volumes and the account file. Do not run `docker compose down -v`; it would delete those test databases. To stop the containers while preserving all test data, use:
 
@@ -408,50 +396,63 @@ This deletes the five dedicated load-test volumes and the saved account credenti
 
 ## Other checks and CI
 
-Two GitHub Actions workflows are provided:
+The repository includes two GitHub Actions workflows:
 
 | Workflow | Trigger | Checks |
 |---|---|---|
 | `.github/workflows/ci.yml` | push and pull request | Component and integration Bruno suites with Node.js 22 and Bruno CLI 4.3.0 |
 | `.github/workflows/Security_CI.yml` | push to `main` and pull request to `main` | Python 3.12 static/dependency/secret checks and Docker image/configuration scans |
 
-Run the CI workflows by pushing a branch and opening a pull request, or trigger the GitHub Actions page for `workflow_dispatch` only if the workflow has that event configured. A passing CI run requires zero failed Bruno cases and zero findings that the workflows configure as blocking.
+The test workflow runs on pushes and pull requests. The security workflow runs on pushes to `main` and pull requests targeting `main`. A run passes when all Bruno checks succeed and no blocking security findings are reported.
 
-For local security checks, use a Python 3.12 environment:
+# 🔐 Security checks
+
+Run the local security checks below from the `code/` directory, using a Python 3.12 environment:
+
+Install Bandit and pip-audit:
 
 ```sh
 python3 -m pip install bandit pip-audit
-bandit -r code/collector code/encounter code/game_manager \
-  code/player_manager code/gateway code/authenticator code/common \
-  --severity-level high
+```
 
-for f in code/collector/requirements.txt code/encounter/requirements.txt \
-  code/game_manager/requirements.txt code/player_manager/requirements.txt \
-  code/gateway/requirements.txt code/authenticator/requirements.txt; do
+Run the Bandit scan in code directory:
+
+```sh
+bandit -r collector encounter game_manager \
+  player_manager gateway authenticator common \
+  --severity-level high
+```
+
+Run the dependency audits:
+
+```sh
+for f in collector/requirements.txt encounter/requirements.txt \
+  game_manager/requirements.txt player_manager/requirements.txt \
+  gateway/requirements.txt authenticator/requirements.txt; do
   pip-audit -r "$f"
 done
 ```
 
-Bandit should report no findings at or above the `HIGH` severity threshold configured in CI. `pip-audit` should find no vulnerable dependencies in the audited requirement sets.
+Bandit should report no findings at or above the `HIGH` severity threshold configured in CI. `pip-audit` should report no vulnerable dependencies in the audited requirements.
 
 To reproduce the Trivy checks, install the [Trivy CLI](https://trivy.dev/) and run:
 
 ```sh
 trivy fs --scanners vuln,misconfig,secret --severity CRITICAL \
-  --exit-code 1 --ignorefile .trivyignore .
+  --exit-code 1 --ignorefile ../.trivyignore ..
 
 for service in collector encounter game_manager player_manager gateway authenticator frontend; do
-  docker build -t "ci-$service" -f "./code/$service/Dockerfile" ./code
+  docker build -t "ci-$service" -f "./$service/Dockerfile" ./
   trivy config --severity CRITICAL --exit-code 1 \
-    --ignorefile .trivyignore "./code/$service/Dockerfile"
+    --ignorefile ../.trivyignore "./$service/Dockerfile"
   trivy image --severity CRITICAL --ignore-unfixed \
-    --exit-code 1 --ignorefile .trivyignore "ci-$service"
+    --exit-code 1 --ignorefile ../.trivyignore "ci-$service"
 done
 ```
 
-These commands require no critical Trivy vulnerability, misconfiguration, or secret finding.
+The scans pass when Trivy reports no critical vulnerabilities, misconfigurations, or secrets.
 
-## Recovery and reset
+## 🏥 Recovery and reset
 
 - Component tests: `down -v` recreates fresh seeded databases on the next start.
 - Integration tests: `down -v` deletes normal application data. Use it only when that data is disposable.
@@ -461,20 +462,7 @@ These commands require no critical Trivy vulnerability, misconfiguration, or sec
 - If a certificate or key is changed, regenerate it as described above and restart containers with `--force-recreate`; approve both the gateway and frontend certificates again in the browser.
 - If a container remains unhealthy, inspect logs with `docker compose logs <service>` and verify that `SECRETS_GID` equals `id -g`.
 
-## Point 2 — Data in use
-
-The Gateway and all five backend services apply the shared request hardening in `code/common/secure.py` at their Flask boundaries. Request bodies and form data are limited to 10,000 bytes; multipart requests are limited to 32 parts. The request target is limited to 8,192 bytes, each path segment to 128 printable characters, and the query string to 64 parameter names.
-
-JSON parsing rejects `NaN`/`Infinity`, non-finite floats, integers outside the signed 64-bit range, duplicate object keys, nesting deeper than 64 levels, and strings that are non-printable or longer than 1,000 characters. JSON responses also refuse non-finite numbers. Password-token form requests reject duplicate fields.
-
-Services apply additional validation where data is used: new passwords must be printable and 10–128 characters; player nicknames are limited to 32 characters, avatars to 40, and biographies to 500; encounter IDs, teams, results, timestamps, turn counts, and pagination are checked against their endpoint rules. Malformed input is rejected rather than silently replaced with a usable value.
-
-## Point 3 — Data at rest
-
-Sensitive player fields are encrypted individually with Fernet before being written to SQLite and decrypted when needed by the service. The Authenticator encrypts email addresses and salted scrypt password hashes; the Player Manager encrypts nicknames, avatars, and biographies. The password itself is never stored. Keyed HMAC indexes support email lookup and nickname uniqueness without keeping those values in cleartext. This is field-level encryption, not encryption of the entire SQLite file; fields that do not need confidentiality remain ordinary database values.
-
-`./scripts/make-secrets.sh` generates independent `auth_data_key` and `player_data_key` Fernet keys for both `secrets/` and `secrets-test/`, using the OpenSSL URL-safe Base64 format (`openssl rand -base64 32 | tr '+/' '-_'`). The keys have owner/group read permissions and are mounted into the relevant containers as runtime secrets. They are excluded from Git and from Docker build contexts. Keep the keys private and backed up separately from the SQLite volumes: replacing or losing a key makes its encrypted fields unreadable. The database schema is initialized directly in its encrypted form; the application does not convert an older database format at startup.
 
 # 🙌 DISCLAIMER
 
-While We do our best to detect code anomalies, We cannot guarantee that this software is error-free. Please ensure that you respect users' privacy and have proper authorization to use it. Additionally, while preparing our documentation, we apologize if any information regarding services or implementation choices is missing or incomplete.
+Although we do our best to detect code anomalies, we cannot guarantee that this software is error-free. Please respect users' privacy and ensure that you have proper authorization to use it. We apologize if any information about the services or implementation choices is missing or incomplete.

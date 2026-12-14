@@ -46,7 +46,7 @@ jobs:
           scan-type: fs
           scanners: vuln,misconfig,secret
           #(non solo secrets, perchè? meglio stesso check con tool diversi che un solo check)
-          severity: CRITICAL
+          severity: HIGH
           exit-code: "1"
           trivyignores: .trivyignore
 
@@ -68,7 +68,7 @@ jobs:
         with:
           scan-type: config
           scan-ref: ./code/${{ matrix.service }}/Dockerfile
-          severity: CRITICAL
+          severity: HIGH
           exit-code: "1"
           trivyignores: .trivyignore
 
@@ -76,7 +76,7 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ci-${{ matrix.service }}
-          severity: CRITICAL
+          severity: HIGH
           ignore-unfixed: true
           exit-code: "1"
           trivyignores: .trivyignore

@@ -29,7 +29,7 @@ All team members contributed to the initial **design and planning** phase, inclu
 
 ## 🚸 About the project
 
-Subject Tamer is a single-player card game inspired by the University of Pisa. Each card represents a [university course](docs/game-subject.md) and has its own artwork. The browser client is written in plain JavaScript, while backend services manage the game logic and player progress.
+Subject Tamer is a single-player card game inspired by the University of Pisa. Each card represents a [university course](docs/reference/game-subject.md) and has its own artwork. The browser client is written in plain JavaScript, while backend services manage the game logic and player progress.
 
 ## 🎲 Product overview
 
@@ -45,52 +45,13 @@ The ultimate goal of the game is to graduate by battling, defeating, and acquiri
   <img src="docs/img/gameloop.png" alt="Subject Tamer game loop">
 </p>
 
-## ❍ Game Loop
-
-1. **Register and claim your starter team:** Sign up with an email address, password, and Tamer name. You receive **three distinct, randomly selected 6- or 9-CFU cards** for your starting team.
-2. **Manage your collection and team:** Browse your subjects and the full catalog. Customize and save an active team of **exactly three distinct cards**.
-3. **Start an encounter:** The boss's HP, Attack, and Defense receive a **150% increase (a 2.5× multiplier)**, and a coin toss determines who acts first.
-4. **Fight and earn rewards:** Choose a living team member to attack. The boss retaliates against a randomly selected living team member:
-   * **Victory:** The boss's normal, unboosted card is added to your collection. You will not encounter a subject you already own.
-   * **Defeat:** You receive no new subject.
-5. **Review your progress:** Check your encounter history and progress toward graduation. Your team is **fully healed after every completed encounter**, and there are **no stamina limits**.
-
-### Combat Rules & Department Wheel
-
-Departmental matchups follow a cyclical advantage wheel:
-
-* **Computer Science** beats **Engineering**
-* **Engineering** beats **Medicine and Surgery**
-* **Medicine and Surgery** beats **Law**
-* **Law** beats **Computer Science**
-
-When an attacker has a department advantage:
-* The attacker gains **+20% Attack**.
-* The defender's Defense is reduced by **20%**.
-
-**Stat scaling and variance:** Base HP, Attack, and Defense come from catalog values or are scaled according to CFU. Each stat then receives an independent, stable pseudo-random **reduction of 0–10 points per card**.
-
-### Card example
-
-<p align="center">
-  <img src="docs/img/database-systems.jpeg" alt="Database Systems card artwork" width="320">
-</p>
-
-**Database Systems** is a **Rare** Computer Science card worth **9 CFU**.
-
-| Attribute | Value |
-|---|---|
-| Stats (HP / ATK / DEF) | 151 / 18 / 15 |
-| Department bonus | +20% ATK when attacking Engineering |
-| Department weakness | -20% DEF when attacked by Law |
-
 ## 🐞 API Documentation
 
 Browse the endpoints for Authenticator, Collector, Encounter, Game Manager, Gateway, and Player Manager in the [interactive API documentation](https://nicofontanarosa.github.io/SubjectsTamer/), or view their OpenAPI specifications directly in [`docs/openapi`](docs/openapi).
 
 ## Repository file list
 
-Browse [the repository file index](docs/FILE_INDEX.md) for a structured overview of tracked files, grouped by directory and purpose, with a brief explanation of each group. It covers source code, configuration, tests, and documentation.
+Browse [the repository file index](docs/reference/FILE_INDEX.md) for a structured overview of tracked files, grouped by directory and purpose, with a brief explanation of each group. It covers source code, configuration, tests, and documentation.
 
 ### Project structure
 
@@ -222,6 +183,28 @@ These inventories list the Bruno cases defined in the repository; they do not pr
 | Game Manager | [Component tests](docs/tests/game-manager.md) |
 | Player Manager | [Component tests](docs/tests/player-manager.md) |
 | API Gateway and all services | [Integration tests](docs/tests/integration.md) |
+
+## Manual Verification with Bruno
+
+To manually test backend behavior, open the relevant collection in Bruno Desktop, select the appropriate environment, and send individual requests to the endpoints you want to verify. Use the CA bundle for the target stack. For requests that need a player ID, the following command logs in to the running application through its Gateway and prints the ID for that account. Run it from `code/`; the account must already be registered, and `jq` must be installed.
+
+```bash
+set -o pipefail
+read -r -p "Email: " EMAIL
+read -r -s -p "Password: " PASSWORD; printf '\n'
+
+printf '{"email":%s,"password":%s}\n' \
+  "$(printf '%s' "$EMAIL" | jq -Rs .)" \
+  "$(printf '%s' "$PASSWORD" | jq -Rs .)" |
+curl -fsS --cacert secrets/ca-bundle.pem \
+  -H 'Content-Type: application/json' \
+  --data-binary @- https://localhost:5000/auth/login |
+jq -r '.player.playerId // .message // .'
+
+unset PASSWORD
+```
+
+This command targets the main application Gateway on port `5000`. For isolated component-test stacks, use the seeded player IDs and environment configured for that collection instead.
 
 ## 🧩 Component tests
 

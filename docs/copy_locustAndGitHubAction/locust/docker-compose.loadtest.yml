@@ -1,0 +1,19 @@
+services:
+  gateway:
+    ports: !override
+      - "127.0.0.1:5001:5005"
+    environment:
+      LOGIN_RATE_LIMIT: "500"
+      REGISTRATION_RATE_LIMIT: "500"
+
+volumes:
+  player-data:
+    name: subjectstamer-loadtest-player-data
+  collector-data:
+    name: subjectstamer-loadtest-collector-data
+  encounter-data:
+    name: subjectstamer-loadtest-encounter-data
+  game-manager-data:
+    name: subjectstamer-loadtest-game-manager-data
+  auth-data:
+    name: subjectstamer-loadtest-auth-data

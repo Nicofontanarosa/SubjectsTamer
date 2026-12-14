@@ -1,6 +1,6 @@
 # Game Subject Catalog
 
-This inventory lists the subjects in the game catalog, with their English names, CFU, and departments. It is generated from the main [`catalog.json`](../code/shared/catalog.json); test fixture catalogs may contain only a subset.
+This inventory lists the subjects in the game catalog, with their English names, CFU, and departments. It is generated from the main [`catalog.json`](../../code/shared/catalog.json); test fixture catalogs may contain only a subset.
 
 ## Summary
 

@@ -42,14 +42,14 @@ Players, known as **Tamers**, collect university subjects as monsters and use th
 The ultimate goal of the game is to graduate by battling, defeating, and acquiring all available university subjects.
 
 <p align="center">
-  <img src="docs/img/gameloop.png" alt="Subject Tamer game loop">
+  <img src="docs/img/gameloop.png" alt="Subject Tamer game loop" width=350>
 </p>
 
 ## 🐞 API Documentation
 
 Browse the endpoints for Authenticator, Collector, Encounter, Game Manager, Gateway, and Player Manager in the [interactive API documentation](https://nicofontanarosa.github.io/SubjectsTamer/), or view their OpenAPI specifications directly in [`docs/openapi`](docs/openapi).
 
-## Repository file list
+## 📂 Repository file list
 
 Browse [the repository file index](docs/reference/FILE_INDEX.md) for a structured overview of tracked files, grouped by directory and purpose, with a brief explanation of each group. It covers source code, configuration, tests, and documentation.
 
@@ -79,6 +79,12 @@ For the first setup only, open a terminal in the `code/` directory and create th
 ```
 
 `make-secrets.sh` creates self-signed certificates and Fernet data-encryption keys in two separate bundles: `secrets/` for the application and `secrets-test/` for component tests (*including their stubs*). It reuses existing certificates and keys; set `REGENERATE_TLS_CERTS=1` only when you intentionally want to replace certificates. Keep both directories out of version control.
+
+If `make-secrets.sh` fails to run on WSL because it has CRLF line endings, convert it to Unix line endings from the `code/` directory:
+
+```sh
+sed -i 's/\r$//' scripts/make-secrets.sh
+```
 
 Then start the backend:
 
@@ -121,7 +127,7 @@ This stops the services but preserves player accounts, collections, and history.
 
 # 🧪 Test execution and verification
 
-Run the test commands from a repository clone on Linux or WSL. Unless a `cd` command says otherwise, run them from `code/`.
+Run the test commands from `code/` directory.
 
 ## Prerequisites and versions
 
@@ -150,9 +156,7 @@ Then install Bruno:
 npm install --global @usebruno/cli@4.3.0
 ```
 
-Bruno's **Developer Mode** is required only for the Authenticator component collection. Locust's `locust` and `requests` package versions are not pinned by this repository.
-
-From a clean clone, generate the local certificates and keys once:
+Bruno's **Developer Mode** is required only for the Authenticator component collection. From a clean clone, generate the local certificates and keys once:
 
 ```sh
 cd code
@@ -214,16 +218,36 @@ Start all five component stacks:
 
 ```sh
 export SECRETS_GID="$(id -g)"
+docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml down -v
 docker compose -p collector-tests -f tests/docker_tests/compose.collector.yaml up --build -d --wait
+docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml down -v
 docker compose -p encounter-tests -f tests/docker_tests/compose.encounter.yaml up --build -d --wait
+docker compose -p player-manager-tests -f tests/docker_tests/compose.player_manager.yaml down -v
 docker compose -p player-manager-tests -f tests/docker_tests/compose.player_manager.yaml up --build -d --wait
+docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml down -v
 docker compose -p game-manager-tests -f tests/docker_tests/compose.game_manager.yaml up --build -d --wait
+docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml down -v
 docker compose -p authenticator-tests -f tests/docker_tests/compose.authenticator.yaml up --build -d --wait
 ```
 
-Run the suites from `code/tests/component_tests/`.
+If you encounter this error, try the commands below:
 
-To run the tests in Bruno Desktop, open `code/tests/component_tests/opencollection.yml`, then:
+```text
+ERROR [seed internal] load metadata for docker.io/library/python:3.12.10-slim-bookworm
+```
+
+The following command replaces `~/.docker/config.json` with an empty authentication configuration. Back up the existing file first if you need to preserve its settings.
+
+```sh
+cat << 'EOF' > ~/.docker/config.json
+{
+  "auths": {}
+}
+EOF
+docker info > /dev/null && echo "OK"
+```
+
+Run the suites from `code/tests/component_tests/`. To run the tests in Bruno Desktop, open `code/tests/component_tests/opencollection.yml`, then:
 
 1. Select `components-environments`.
 2. Add `secrets-test/ca-bundle.pem` as a trusted CA.
@@ -245,7 +269,7 @@ bru run Collector Encounter "Game Manager" "Player Manager" --env components-env
 
 The component run succeeds when every request passes its assertions and the CLI reports no failed requests. Each stack uses isolated, seeded test data.
 
-Stop the component stacks and reset their databases:
+Stop the component stacks and reset their databases (optional):
 
 ```sh
 export SECRETS_GID="$(id -g)"
@@ -271,7 +295,7 @@ docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integr
 
 The override gives Game Manager a deterministic boss, making the victory test repeatable. Keep it enabled through the `04_Battle`, `05_Cross-service_Verification`, and `06_Cleanup` folders.
 
-For Bruno desktop, open `tests/integration_tests`, select `integration-environments`, and configure `secrets/ca-bundle.pem` as the custom CA. Run the folders in numerical order. Use `secrets/ca-bundle.pem`, not the component-test CA.
+For Bruno desktop, open `tests/integration_tests`, select `integration-environments`, and configure `secrets/ca-bundle.pem` as the custom CA. Run the folders in numerical order.
 
 Run the complete collection with the CLI:
 
@@ -289,7 +313,7 @@ docker compose -f docker-compose.yml up -d --build --force-recreate game-manager
 docker compose -f docker-compose.yml -f tests/docker_tests/docker-compose.integration-battle.yml down -v
 ```
 
-Do not use the deterministic catalog for normal gameplay. The `down -v` command deletes application player, collection, encounter, and battle data.
+The `down -v` command deletes application player, collection, encounter, and battle data.
 
 ## 📈 Load testing with Locust
 
@@ -319,7 +343,7 @@ Create the fixed pool of 150 accounts through the isolated public Gateway:
 python tests/load_test/create_loadtest_users.py
 ```
 
-On the first run, the script generates one random password for all 150 test accounts and saves the credentials in `tests/load_test/.loadtest_users.json` with owner-only permissions. This Git-ignored file is needed to reuse the accounts on later runs instead of registering duplicates. Progress for existing accounts is printed every 10 accounts; each newly created account is reported immediately. Registration uses a 5-second connection timeout and a 35-second response timeout. It retries transient network errors, `429` responses (respecting `Retry-After`), and `5xx` responses up to five times with backoff. If a registration response is lost, the script checks whether the account was created before retrying.
+On the first run, the script generates one random password for all 150 test accounts and saves the credentials in `tests/load_test/.loadtest_users.json` with owner-only permissions.
 
 The shared account pool supports up to 150 virtual users, with one account per user. Both Locust files read the same `tests/load_test/.loadtest_users.json`; each virtual user is assigned a unique account. The battle workload logs in once, starts one battle, attacks until a win or loss, and checks that the result appears in encounter history. Choose one of these commands to run it with 10, 50, or 100 users:
 
@@ -341,19 +365,17 @@ The read-only workload repeatedly reads player profiles, collections, the monste
 
 ```sh
 locust -f tests/load_test/exploration_locustfile.py --headless \
-  --users 10 --spawn-rate 5 --run-time 1m --stop-timeout 10 \
+  --users 10 --spawn-rate 5 --run-time 30s --stop-timeout 10 \
   --exit-code-on-error 1 --only-summary --loglevel CRITICAL
 
 locust -f tests/load_test/exploration_locustfile.py --headless \
-  --users 50 --spawn-rate 5 --run-time 1m --stop-timeout 10 \
+  --users 50 --spawn-rate 5 --run-time 30s --stop-timeout 10 \
   --exit-code-on-error 1 --only-summary --loglevel CRITICAL
 
 locust -f tests/load_test/exploration_locustfile.py --headless \
-  --users 100 --spawn-rate 5 --run-time 1m --stop-timeout 10 \
+  --users 100 --spawn-rate 5 --run-time 30s --stop-timeout 10 \
   --exit-code-on-error 1 --only-summary --loglevel CRITICAL
 ```
-
-Both workloads target `https://localhost:5001` and verify the Gateway using `secrets/ca-bundle.pem`. The battle run time is a safety limit; Locust exits early once every requested virtual user has either verified its battle or failed. Other active battles are allowed to finish after a failure, but the test still reports an error unless every requested virtual user completes and verifies its battle. The battle `POST` requests have a 45-second client timeout and are deliberately not retried: after a timeout, retrying an attack could apply the action twice. The exploration workload is read-only and runs for the requested duration. Both load tests require a single-process Locust runner; distributed worker mode is not supported.
 
 Headless runs use `--only-summary --loglevel CRITICAL` to suppress progress and application log messages and print only the final request-statistics and response-time percentile tables (plus the failure table when requests fail).
 
@@ -368,9 +390,9 @@ locust -f tests/load_test/battle_locustfile.py --web-host 127.0.0.1 --web-port 8
 locust -f tests/load_test/exploration_locustfile.py --web-host 127.0.0.1 --web-port 8089 --loglevel CRITICAL
 ```
 
-Open [http://127.0.0.1:8089](http://127.0.0.1:8089). On the start page, set **Number of users** to `100` and **Spawn rate** to `10`, leave the host at the test Gateway (`https://localhost:5001`), and start the run. The GUI is bound to loopback, so it is not exposed to other machines on the network.
+Open [http://127.0.0.1:8089](http://127.0.0.1:8089). On the start page, set **Number of users** to `10/50/100` and **Spawn rate** to `5`, leave the host at the test Gateway (`https://localhost:5001`), and start the run. The GUI is bound to loopback, so it is not exposed to other machines on the network.
 
-Use **Statistics** to inspect request counts, response times, and failures; **Charts** for live response-time/request-rate graphs; and **Failures** or **Exceptions** for error details. The battle workload should show one login, battle start, and encounter-history verification per successful user, plus a variable number of battle actions. The exploration workload runs until its configured duration and reports the read and image requests separately. The GUI remains available to inspect final statistics; use the statistics page's CSV download controls if you want to save the results.
+Use **Statistics** to inspect request counts, response times, and failures; **Charts** for live response-time/request-rate graphs; and **Failures** or **Exceptions** for error details. The battle workload should show one login, battle start, and encounter-history verification per successful user, plus a variable number of battle actions. The GUI remains available to inspect final statistics; use the statistics page's CSV download controls if you want to save the results.
 
 When finished, stop the Locust web server with `Ctrl+C`, then exit the Python virtual environment:
 
@@ -441,14 +463,14 @@ Bandit should report no findings at or above the `HIGH` severity threshold confi
 To reproduce the Trivy checks, install the [Trivy CLI](https://trivy.dev/) and run:
 
 ```sh
-trivy fs --scanners vuln,misconfig,secret --severity CRITICAL \
+trivy fs --scanners vuln,misconfig,secret --severity HIGH \
   --exit-code 1 --ignorefile ../.trivyignore ..
 
 for service in collector encounter game_manager player_manager gateway authenticator frontend; do
   docker build -t "ci-$service" -f "./$service/Dockerfile" ./
-  trivy config --severity CRITICAL --exit-code 1 \
+  trivy config --severity HIGH --exit-code 1 \
     --ignorefile ../.trivyignore "./$service/Dockerfile"
-  trivy image --severity CRITICAL --ignore-unfixed \
+  trivy image --severity HIGH --ignore-unfixed \
     --exit-code 1 --ignorefile ../.trivyignore "ci-$service"
 done
 ```

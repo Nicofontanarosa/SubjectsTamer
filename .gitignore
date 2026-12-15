@@ -13,6 +13,7 @@ Thumbs.db
 !.env.example
 !.env.template
 /code/tests/load_test/.loadtest_users.json
+Oral.md
 
 # Python bytecode and virtual environments
 __pycache__/
